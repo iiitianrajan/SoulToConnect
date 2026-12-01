@@ -198,6 +198,7 @@ function StepProgress({ current, total }) {
 const ExpertForm = ({ isOpen, isClose }) => {
   const [step, setStep] = useState(1);
   const [dir,  setDir]  = useState(1);
+  const [submitting, setSubmitting] = useState(false);
 
   // ← CHANGE 1: added profileImageFile: null to initial state
   const [formData, setFormData] = useState({
@@ -250,6 +251,7 @@ const ExpertForm = ({ isOpen, isClose }) => {
 
   // ← CHANGE 3: send FormData instead of JSON so multer/cloudinary can receive the image
   const handleSubmit = async () => {
+    if (submitting) return;
       if (!formData.pricePerMinute) {
     alert('Please set your price per minute in Step 3');
     setStep(3);
@@ -262,8 +264,10 @@ const ExpertForm = ({ isOpen, isClose }) => {
   }
     const token = localStorage.getItem('token');
     try {
+      setSubmitting(true);
       const fd = new FormData();
 
+      fd.append('type',            'astrologer');
       fd.append('fullName',        formData.fullName);
       fd.append('headline',        formData.headline);
       fd.append('bio',             formData.bio);
@@ -280,15 +284,17 @@ const ExpertForm = ({ isOpen, isClose }) => {
         fd.append('image', formData.profileImageFile);
       }
 
-      const res = await fetch(`${import.meta.env.VITE_API_URL}/api/astrologer`, {
+      const res = await fetch(`${import.meta.env.VITE_API_URL}/api/providers/apply`, {
         method: 'POST',
         // DO NOT set Content-Type — browser sets it automatically with correct boundary
         headers: { Authorization: `Bearer ${token}` },
         body: fd,
       });
 
-      await res.json();
-      alert('Astrologer added 🎉');
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.message || 'Unable to submit application');
+
+      alert('Application submitted for admin verification.');
 
       // reset everything including profileImageFile
       setFormData({
@@ -301,7 +307,9 @@ const ExpertForm = ({ isOpen, isClose }) => {
       isClose();
     } catch (err) {
       console.error(err);
-      alert('Error saving astrologer');
+      alert(err.message || 'Error submitting application');
+    } finally {
+      setSubmitting(false);
     }
   };
 
@@ -782,8 +790,9 @@ const ExpertForm = ({ isOpen, isClose }) => {
                           whileHover={{ scale: 1.04, y: -2, boxShadow: '0 0 28px rgba(255,98,0,0.28)' }}
                           whileTap={{ scale: 0.96 }}
                           onClick={handleSubmit}
+                          disabled={submitting}
                           className="btn-primary"
-                          style={{ display: 'flex', alignItems: 'center', gap: 8, position: 'relative', overflow: 'hidden' }}
+                          style={{ display: 'flex', alignItems: 'center', gap: 8, position: 'relative', overflow: 'hidden', opacity: submitting ? 0.7 : 1, cursor: submitting ? 'wait' : 'pointer' }}
                         >
                           <motion.span
                             animate={{ x: ['-100%','200%'] }}
@@ -794,7 +803,7 @@ const ExpertForm = ({ isOpen, isClose }) => {
                               pointerEvents: 'none',
                             }}
                           />
-                          <Sparkles size={14} /> Launch My Profile
+                          <Sparkles size={14} /> {submitting ? 'Submitting...' : 'Submit for Verification'}
                         </motion.button>
                       )}
                     </div>

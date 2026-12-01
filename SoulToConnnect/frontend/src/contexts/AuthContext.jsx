@@ -1,3 +1,4 @@
+/* eslint-disable react-refresh/only-export-components */
 import React, { createContext, useContext, useState, useEffect } from 'react';
 
 const AuthContext = createContext();
@@ -32,7 +33,7 @@ export const AuthProvider = ({ children }) => {
         // console.log(data.user);
         setCurrentUser(data.user);
 
-      } catch (err) {
+      } catch {
         localStorage.removeItem("token");
         setCurrentUser(null);
       } finally {
@@ -51,7 +52,6 @@ export const AuthProvider = ({ children }) => {
   const logout = () => {
     localStorage.removeItem("token");
     setCurrentUser(null);
-    window.location.href = "https://minorproject-frontend.onrender.com"
   };
 
   return (

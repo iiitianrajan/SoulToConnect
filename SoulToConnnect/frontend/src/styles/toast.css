@@ -1,0 +1,189 @@
+.soul-toast-container {
+  --toastify-font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  --toastify-icon-color-success: #2e7d32;
+  --toastify-icon-color-error: #ba1a1a;
+  --toastify-icon-color-warning: #a53d00;
+  --toastify-icon-color-info: var(--primary, #a53d00);
+  width: min(520px, calc(100vw - 24px));
+  padding: 0;
+}
+
+.soul-toast {
+  --toast-accent: var(--primary, #a53d00);
+  --toast-icon-bg: var(--bg-soft, #f4f3f1);
+  position: relative;
+  min-height: 48px;
+  max-height: 48px;
+  margin-bottom: 10px;
+  padding: 7px 10px 7px 14px;
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  overflow: hidden;
+  color: var(--text, #1a1c1a);
+  background: var(--bg-elevated, #ffffff);
+  border: 1px solid var(--border-soft, rgba(227, 191, 177, 0.15));
+  border-radius: 14px;
+  box-shadow:
+    var(--shadow-md, 0 20px 60px rgba(26, 28, 26, 0.05)),
+    0 8px 24px rgba(68, 17, 17, 0.06);
+  backdrop-filter: blur(18px) saturate(140%);
+  -webkit-backdrop-filter: blur(18px) saturate(140%);
+  font-size: 13.5px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+
+.soul-toast::before {
+  content: '';
+  position: absolute;
+  inset: 8px auto 8px 0;
+  width: 3px;
+  border-radius: 0 999px 999px 0;
+  background: var(--toast-accent);
+}
+
+.soul-toast--success {
+  --toast-accent: #2e7d32;
+  --toast-icon-bg: var(--bg-soft, #f4f3f1);
+}
+
+.soul-toast--error {
+  --toast-accent: #ba1a1a;
+  --toast-icon-bg: var(--bg-soft, #f4f3f1);
+}
+
+.soul-toast--warning {
+  --toast-accent: var(--primary, #a53d00);
+  --toast-icon-bg: var(--bg-soft, #f4f3f1);
+}
+
+.soul-toast--info,
+.soul-toast--default {
+  --toast-accent: var(--primary-light, #ff6200);
+  --toast-icon-bg: var(--bg-soft, #f4f3f1);
+}
+
+.soul-toast .Toastify__toast-icon {
+  width: 28px;
+  height: 28px;
+  margin-inline-end: 9px;
+  padding: 5px;
+  flex: 0 0 28px;
+  border-radius: 8px;
+  background: var(--toast-icon-bg);
+}
+
+.soul-toast .Toastify__toast-icon > svg {
+  width: 18px;
+  height: 18px;
+}
+
+.soul-toast-body {
+  display: flex;
+  align-items: center;
+  flex: 1 1 auto;
+  min-width: 0;
+  margin: 0;
+  padding: 0 2px 0 0;
+  line-height: 1.25;
+  white-space: nowrap;
+  overflow: hidden;
+}
+
+.soul-toast-body > div:last-child {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.soul-toast .Toastify__close-button {
+  align-self: center;
+  width: 26px;
+  height: 26px;
+  margin-left: 8px;
+  padding: 6px;
+  display: grid;
+  place-items: center;
+  color: var(--text-muted, #6b7280);
+  background: rgba(26, 28, 26, 0.04);
+  border-radius: 9px;
+  opacity: 0.58;
+  transition: background 160ms ease, opacity 160ms ease, transform 160ms ease;
+}
+
+.soul-toast .Toastify__close-button:hover {
+  background: rgba(255, 98, 0, 0.08);
+  opacity: 1;
+  transform: scale(1.04);
+}
+
+.soul-toast .Toastify__close-button > svg {
+  width: 14px;
+  height: 14px;
+}
+
+.soul-toast-progress {
+  height: 2px;
+  background: var(--toast-accent);
+  opacity: 0.68;
+}
+
+.soul-toast-enter {
+  animation: soul-toast-in 360ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.soul-toast-exit {
+  animation: soul-toast-out 220ms cubic-bezier(0.4, 0, 1, 1) both;
+}
+
+@keyframes soul-toast-in {
+  from {
+    opacity: 0;
+    transform: translate3d(0, -18px, 0) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@keyframes soul-toast-out {
+  from {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  to {
+    opacity: 0;
+    transform: translate3d(0, -10px, 0) scale(0.985);
+  }
+}
+
+@media (max-width: 480px) {
+  .soul-toast-container {
+    left: 12px;
+    right: 12px;
+    width: auto;
+    transform: none;
+  }
+
+  .soul-toast {
+    min-height: 48px;
+    max-height: 48px;
+    border-radius: 14px;
+    font-size: 13px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .soul-toast,
+  .soul-toast .Toastify__close-button {
+    transition: none;
+  }
+
+  .soul-toast-enter,
+  .soul-toast-exit {
+    animation-duration: 1ms;
+  }
+}

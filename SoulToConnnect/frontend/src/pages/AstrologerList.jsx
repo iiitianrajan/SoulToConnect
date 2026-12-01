@@ -91,7 +91,7 @@ const ExpertCard = ({ expert, index, onCall, onChat }) => {
   const langs     = expert.languages ?? [];
   const specs     = expert.specialties ?? [];
   const priceCall = expert.pricePerMinute ?? 0;
-  const priceChat = expert.chatPricePerMinute ?? Math.round(priceCall * 0.75);
+  const priceChat = expert.chatPricePerMinute ?? priceCall;
   const imgSrc    = expert.profileImage ?? "";
   const status    = getStatus(expert);
   const isLive    = status === "Live";
@@ -147,7 +147,7 @@ const ExpertCard = ({ expert, index, onCall, onChat }) => {
                 className="w-full h-full flex items-center justify-center text-3xl"
                 style={{ background: "var(--accent-bg)" }}
               >
-                🧘
+                <span className="font-bold text-[var(--primary)]">{name.charAt(0).toUpperCase()}</span>
               </div>
             )}
           </motion.div>

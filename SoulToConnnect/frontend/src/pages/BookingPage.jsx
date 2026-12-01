@@ -7,9 +7,14 @@ import {
   CheckCircle, ArrowLeft, Sparkles, CreditCard, Loader2,
   ChevronDown, ChevronUp, AlertCircle,
 } from 'lucide-react';
+import { usePayment } from '../contexts/PaymentContext';
 
 /* ─── helpers ─── */
 const API = import.meta.env.VITE_API_URL;
+const formatMoney = (amount, currency = 'INR') => new Intl.NumberFormat(
+  navigator.language || 'en-IN',
+  { style: 'currency', currency },
+).format(Number(amount || 0));
 
 const formatDateLabel = (dateStr) =>
   new Date(dateStr).toLocaleDateString('en-IN', {
@@ -85,6 +90,7 @@ const FormInput = ({ label, icon: Icon, error, ...props }) => (
 export default function BookingPage() {
   const { id }   = useParams();
   const navigate = useNavigate();
+  const { startPayment } = usePayment();
 
   const [puja,         setPuja]         = useState(null);
   const [loading,      setLoading]      = useState(true);
@@ -136,10 +142,32 @@ export default function BookingPage() {
       e.slot  = 'Please select a time slot';
     if (!form.name.trim())
       e.name  = 'Name is required';
-    if (!/^\d{10}$/.test(form.phone.replace(/[\s\-]/g, '')))
+    if (!/^\d{10}$/.test(form.phone.replace(/[\s-]/g, '')))
       e.phone = 'Enter a valid 10-digit phone number';
     setErrors(e);
     return Object.keys(e).length === 0;
+  };
+
+  const openPayment = async (bookingId) => {
+    const opened = await startPayment(
+      { bookingId },
+      {
+        description: puja?.name || 'Puja booking',
+        onSuccess: () => {
+          setSubmitting(false);
+          setSuccess(true);
+        },
+        onError: (paymentError) => {
+          setSubmitting(false);
+          setErrors({ submit: paymentError.message || 'Payment failed' });
+        },
+        onDismiss: () => {
+          setSubmitting(false);
+          setErrors({ submit: 'Payment was not completed. Your slot remains reserved for a short time.' });
+        },
+      },
+    );
+    if (!opened) setSubmitting(false);
   };
 
   const handleSubmit = async () => {
@@ -148,6 +176,10 @@ export default function BookingPage() {
     setErrors({});
 
     try {
+      if (bookingRef) {
+        await openPayment(bookingRef);
+        return;
+      }
       const token = localStorage.getItem('token');
 
       const res = await fetch(`${API}/api/bookings`, {
@@ -160,7 +192,7 @@ export default function BookingPage() {
           pujaId:         id,
           slotId:         selectedSlot._id,
           name:           form.name.trim(),
-          phone:          form.phone.replace(/[\s\-]/g, '').trim(),
+          phone:          form.phone.replace(/[\s-]/g, '').trim(),
           specialRequest: form.specialRequest.trim(),
         }),
       });
@@ -173,11 +205,10 @@ export default function BookingPage() {
       if (!res.ok) throw new Error(data.message || 'Booking failed');
 
       setBookingRef(data.booking._id);
-      setSuccess(true);
+      await openPayment(data.booking._id);
     } catch (err) {
       console.error('handleSubmit error:', err);
       setErrors({ submit: err.message });
-    } finally {
       setSubmitting(false);
     }
   };
@@ -201,9 +232,9 @@ export default function BookingPage() {
             <CheckCircle size={36} className="text-white" />
           </motion.div>
 
-          <h2 className="text-2xl font-bold mb-2 text-[var(--text-heading)]">Booking Confirmed!</h2>
+          <h2 className="text-2xl font-bold mb-2 text-[var(--text-heading)]">Payment received and booking confirmed!</h2>
           <p className="text-sm text-[var(--text-muted)] mb-1">
-            A notification has been sent to your phone.
+            Your paid booking is now visible in My Bookings.
           </p>
           <p className="text-xs text-[var(--text-soft)] mb-8 font-mono break-all">
             Ref: {bookingRef}
@@ -310,11 +341,11 @@ export default function BookingPage() {
               className="card !p-0 overflow-hidden"
             >
               <div className="flex gap-4 p-5">
-                <img
-                  src={puja.image || 'https://images.unsplash.com/photo-1600880292203-757bb62b4baf?w=200&q=80'}
-                  alt={puja.name}
-                  className="w-20 h-20 rounded-2xl object-cover flex-shrink-0"
-                />
+                {puja.image ? (
+                  <img src={puja.image} alt={puja.name} className="w-20 h-20 rounded-2xl object-cover flex-shrink-0" />
+                ) : (
+                  <div className="w-20 h-20 rounded-2xl flex-shrink-0 flex items-center justify-center bg-[var(--accent-bg)] text-[var(--primary)]"><Calendar size={26} /></div>
+                )}
                 <div className="flex-1 min-w-0">
                   <span
                     className="text-[10px] font-bold uppercase tracking-widest px-2 py-0.5 rounded-full mb-1.5 inline-block"
@@ -329,7 +360,7 @@ export default function BookingPage() {
                     <span className="flex items-center gap-1">
                       <Clock size={11} className="text-[var(--primary)]" /> {puja.duration} mins
                     </span>
-                    <span className="font-bold text-[var(--text-heading)]">₹{puja.price}</span>
+                    <span className="font-bold text-[var(--text-heading)]">{formatMoney(puja.price, puja.currency)}</span>
                   </div>
                 </div>
               </div>
@@ -562,7 +593,7 @@ export default function BookingPage() {
                 <div className="h-px bg-[var(--border-soft)]" />
                 <div className="flex justify-between font-bold text-base">
                   <span className="text-[var(--text-heading)]">Total</span>
-                  <span style={{ color: 'var(--primary)' }}>₹{puja.price}</span>
+                  <span style={{ color: 'var(--primary)' }}>{formatMoney(puja.price, puja.currency)}</span>
                 </div>
               </div>
             </div>
@@ -574,10 +605,10 @@ export default function BookingPage() {
               </h3>
               <div className="rounded-xl border border-dashed border-[var(--border-soft)] p-4 text-center">
                 <p className="text-xs text-[var(--text-soft)] mb-1">
-                  Payment gateway integration coming soon
+                  Secure online payment is required to confirm this booking
                 </p>
                 <p className="text-[10px] text-[var(--text-soft)] opacity-60">
-                  Currently booking as Pay-at-Venue
+                  The selected slot is held briefly while you complete payment
                 </p>
               </div>
             </div>
@@ -608,7 +639,7 @@ export default function BookingPage() {
                 'No Slots Available'
               ) : (
                 <>
-                  <Sparkles size={16} /> Confirm Booking
+                  <CreditCard size={16} /> Reserve and Pay
                 </>
               )}
             </motion.button>

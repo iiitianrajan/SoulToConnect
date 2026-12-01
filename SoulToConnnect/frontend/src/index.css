@@ -9,7 +9,7 @@ html, body {
   /* 🔶 BRAND */
   --primary: #a53d00;
   --primary-light: #ff6200;
-  --primary-dark: #7a2d00;
+  --primary-dark: #7a350d;
 
   /* ✨ ACCENT */
   --accent: #ff6200;
@@ -28,7 +28,7 @@ html, body {
 
   /* 📝 TEXT */
   --text: #1a1c1a;
-  --text-heading: #441111;
+  --text-heading: #692828;
   --text-muted: #6b7280;
   --text-soft: #9ca3af;
 

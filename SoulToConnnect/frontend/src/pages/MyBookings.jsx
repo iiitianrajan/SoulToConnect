@@ -7,6 +7,7 @@ import {
   AlertCircle, ChevronRight, Loader2, Sparkles, History,
   CreditCard, Phone, MessageSquare,
 } from 'lucide-react';
+import { usePayment } from '../contexts/PaymentContext';
 
 const API = import.meta.env.VITE_API_URL;
 
@@ -36,7 +37,7 @@ const DetailRow = ({ icon: Icon, label, value }) =>
   ) : null;
 
 /* ─── BookingCard ─── */
-const BookingCard = ({ booking, index, onCancel, isPast }) => {
+const BookingCard = ({ booking, index, onCancel, onPay, isPast }) => {
   const navigate = useNavigate();
   const [expanded, setExpanded] = useState(false);
 
@@ -44,9 +45,9 @@ const BookingCard = ({ booking, index, onCancel, isPast }) => {
   const StatusIcon = cfg.icon;
 
   /* Safely read nested fields — controller populates puja & user */
-  const pujaName  = booking.puja?.name  || 'Puja Ritual';
+  const pujaName  = booking.puja?.name  || 'Puja no longer available';
   const pujaPrice = booking.puja?.price ?? '—';
-  const pujaImg   = booking.puja?.image || 'https://images.unsplash.com/photo-1600880292203-757bb62b4baf?w=200&q=80';
+  const pujaImg   = booking.puja?.image;
   const pujaId    = booking.puja?._id;
 
   /* slot is stored as { slotId, date, startTime } in the Booking model */
@@ -73,11 +74,11 @@ const BookingCard = ({ booking, index, onCancel, isPast }) => {
           className="flex-shrink-0 relative cursor-pointer"
           onClick={() => pujaId && navigate(`/book/${pujaId}`)}
         >
-          <img
-            src={pujaImg}
-            alt={pujaName}
-            className="w-16 h-16 rounded-2xl object-cover"
-          />
+          {pujaImg ? (
+            <img src={pujaImg} alt={pujaName} className="w-16 h-16 rounded-2xl object-cover" />
+          ) : (
+            <div className="w-16 h-16 rounded-2xl flex items-center justify-center bg-[var(--accent-bg)] text-[var(--primary)]"><Calendar size={24} /></div>
+          )}
           {isPast && (
             <div className="absolute inset-0 rounded-2xl bg-black/30 flex items-center justify-center">
               <History size={16} className="text-white" />
@@ -128,6 +129,15 @@ const BookingCard = ({ booking, index, onCancel, isPast }) => {
             </span>
 
             <div className="flex items-center gap-2">
+              {!isPast && booking.payment?.status === 'PENDING' && (
+                <motion.button
+                  whileHover={{ scale: 1.06 }} whileTap={{ scale: 0.96 }}
+                  onClick={() => onPay(booking._id)}
+                  className="text-xs text-[var(--primary)] font-semibold border border-[var(--accent-border)] rounded-full px-3 py-1 hover:bg-[var(--accent-bg)] transition-all cursor-pointer"
+                >
+                  Pay now
+                </motion.button>
+              )}
               {/* Cancel — only for upcoming + non-cancelled */}
               {!isPast && booking.status !== 'CANCELLED' && (
                 <motion.button
@@ -213,6 +223,7 @@ const EmptyState = ({ tab }) => (
    MAIN COMPONENT
 ════════════════════════════ */
 export default function MyBookings() {
+  const { startPayment } = usePayment();
   const navigate = useNavigate();
 
   const [upcoming,   setUpcoming]   = useState([]);
@@ -287,6 +298,20 @@ export default function MyBookings() {
     } finally {
       setCancelling(null);
     }
+  };
+
+  const handlePay = async (bookingId) => {
+    await startPayment(
+      { bookingId },
+      {
+        description: 'Puja booking',
+        onSuccess: (result) => {
+          setUpcoming((current) => current.map((item) => item._id === bookingId
+            ? { ...item, status: 'CONFIRMED', payment: { ...item.payment, ...(result.booking?.payment || {}), status: 'PAID' } }
+            : item));
+        },
+      },
+    );
   };
 
   const displayed = tab === 'upcoming' ? upcoming : past;
@@ -392,6 +417,7 @@ export default function MyBookings() {
                   index={i}
                   isPast={tab === 'past'}
                   onCancel={handleCancel}
+                  onPay={handlePay}
                 />
               ))}
             </AnimatePresence>

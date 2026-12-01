@@ -1,16 +1,13 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { Link } from 'react-router-dom';
-import { motion, AnimatePresence, useScroll, useTransform, useSpring } from 'framer-motion';
+import { motion as Motion, AnimatePresence, useScroll, useTransform, useSpring } from 'framer-motion';
 import {
-  ChevronDown, Menu, X, User as UserIcon, LogOut, Wallet,
-  MessageCircle, Phone, ShoppingBag, Sparkles, Star, Heart
+  ChevronDown, Menu, X, User as UserIcon, LogOut,
+  MessageCircle, Phone, Sparkles, Star, Heart, ShieldCheck,
+  BookOpenCheck, CalendarClock, CheckCircle2, Bell, Newspaper
 } from 'lucide-react';
 import { useAuth } from '../../contexts/AuthContext';
 import AuthModal from '../auth/AuthModal';
-import WalletModal from '../payment/WalletModal';
-import { ShoppingCart } from 'lucide-react';
-import { useCart } from '../../contexts/CartContext';
-import { useNavigate } from 'react-router-dom';
 import ShineWrapper from '../../Animation/ShineWrapper';
 
 /* ─── Dropdown panel base class ─── */
@@ -58,6 +55,19 @@ const DropRow = ({ to, icon, label, sub, onClick }) => (
   </Link>
 );
 
+const MobileWorkspaceLink = ({ to, icon, label, close }) => (
+  <Link
+    to={to}
+    onClick={close}
+    className="flex items-center gap-3 py-3 px-4 rounded-2xl group
+      bg-[var(--accent-bg)] border border-[var(--accent-border)]
+      hover:bg-[var(--bg-high)] transition-all duration-200"
+  >
+    <span className="text-[var(--primary)]">{icon}</span>
+    <span className="text-[13px] font-semibold text-[var(--text-heading)]">{label}</span>
+  </Link>
+);
+
 /* ─── Shared dropdown animation props ─── */
 const ddAnim = {
   initial: { opacity: 0, y: 8, scale: 0.97 },
@@ -67,31 +77,27 @@ const ddAnim = {
 };
 
 const Navbar = ({ onProfileClick, onAddExpertClick }) => {
-  const navigate = useNavigate();
-  const { totalItems } = useCart();
   const { currentUser, logout } = useAuth();
   const [isAuthModalOpen, setIsAuthModalOpen] = useState(false);
-  const [isWalletModalOpen, setIsWalletModalOpen] = useState(false);
   const [authTab, setAuthTab] = useState('login');
-  const [scrolled, setScrolled] = useState(false);
   const [showNavbar, setShowNavbar] = useState(true);
   const [openDropdown, setOpenDropdown] = useState(null);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const navRef = useRef(null);
-  // Keep your existing refs, just add these two:
   const lastScrollY = useRef(0);
-  const ticking = useRef(false);   // rAF gate
-  const scrollDelta = useRef(0);       // accumulated delta for jitter filter
+  const scrollDirection = useRef('up');
+  const scrollDistance = useRef(0);
+  const frameRef = useRef(null);
   // ── Smooth scroll-driven background ──────────────────────────
   const { scrollY } = useScroll();
 
   // Raw scroll → 0 to 1 over first 80px
-  const rawBg = useTransform(scrollY, [0, 80], [0, 1]);
+  const rawBg = useTransform(scrollY, [0, 120], [0, 1]);
 
   // Spring smoothing — makes the transition feel physical, not instant
   const bgProgress = useSpring(rawBg, {
-    stiffness: 80,
-    damping: 20,
+    stiffness: 120,
+    damping: 28,
     restDelta: 0.001,
   });
 
@@ -99,22 +105,24 @@ const Navbar = ({ onProfileClick, onAddExpertClick }) => {
   const navBackground = useTransform(
     bgProgress,
     [0, 1],
-    ['rgba(200, 76, 0, 0)', 'rgba(149, 58, 1, 0.7)']
+    ['rgba(250, 249, 246, 0.78)', 'rgba(255, 255, 255, 0.96)']
   );
 
   
   const navShadow = useTransform(
     bgProgress,
     [0, 1],
-    ['0 0px 0px rgba(200,76,0,0)', '0 4px 32px rgba(200,76,0,0.25)']
+    ['0 1px 0 rgba(122, 45, 0, 0.03)', '0 10px 34px rgba(68, 17, 17, 0.10)']
   );
 
   // Interpolate border opacity
   const navBorder = useTransform(
     bgProgress,
     [0, 1],
-    ['rgba(255,255,255,0)', 'rgba(255,255,255,0.15)']
+    ['rgba(227, 191, 177, 0.10)', 'rgba(165, 61, 0, 0.16)']
   );
+
+  const accentOpacity = useTransform(bgProgress, [0, 0.55, 1], [0, 0.35, 0.72]);
 
   const openAuth = (tab) => { setAuthTab(tab); setIsAuthModalOpen(true); };
   const toggle = (name) => setOpenDropdown(p => (p === name ? null : name));
@@ -128,49 +136,57 @@ const Navbar = ({ onProfileClick, onAddExpertClick }) => {
   }, []);
 
   useEffect(() => {
-    const THRESHOLD = 10;   
-    const TOP_LOCK = 80;   
+    const DIRECTION_THRESHOLD = 14;
+    const TOP_LOCK = 96;
 
     const update = () => {
-      const y = window.scrollY;
-
-      
-      setScrolled(y > 20);
-
+      const y = Math.max(0, window.scrollY);
       const delta = y - lastScrollY.current;
-      scrollDelta.current += delta;
+      const nextDirection = delta > 0 ? 'down' : 'up';
+
+      if (Math.abs(delta) > 1) {
+        if (nextDirection !== scrollDirection.current) {
+          scrollDirection.current = nextDirection;
+          scrollDistance.current = 0;
+        }
+        scrollDistance.current += Math.abs(delta);
+      }
 
       // Only act once accumulated movement exceeds threshold
-      if (Math.abs(scrollDelta.current) >= THRESHOLD) {
+      if (Math.abs(delta) > 1 && scrollDistance.current >= DIRECTION_THRESHOLD) {
         if (y <= TOP_LOCK) {
           setShowNavbar(true);                        // always visible near top
-        } else if (scrollDelta.current > 0) {
+        } else if (nextDirection === 'down') {
           setShowNavbar(false);                       // scrolling down → hide
         } else {
           setShowNavbar(true);                        // scrolling up  → show
         }
-        scrollDelta.current = 0;                      // reset accumulator
+        scrollDistance.current = 0;                   // reset accumulator
       }
 
       lastScrollY.current = y;
-      ticking.current = false;
+      frameRef.current = null;
     };
 
     const onScroll = () => {
-      if (!ticking.current) {
-        requestAnimationFrame(update);
-        ticking.current = true;
-      }
+      if (frameRef.current !== null) return;
+      frameRef.current = requestAnimationFrame(update);
     };
 
+    lastScrollY.current = Math.max(0, window.scrollY);
     window.addEventListener('scroll', onScroll, { passive: true });
-    return () => window.removeEventListener('scroll', onScroll);
+    return () => {
+      window.removeEventListener('scroll', onScroll);
+      if (frameRef.current !== null) cancelAnimationFrame(frameRef.current);
+    };
   }, []);
+
+  const navbarVisible = showNavbar || mobileMenuOpen || Boolean(openDropdown);
 
   return (
     <>
       {/*DESKTOP NAV*/}
-      <motion.nav
+      <Motion.nav
         ref={navRef}
         style={{
           backgroundColor: navBackground,
@@ -178,29 +194,26 @@ const Navbar = ({ onProfileClick, onAddExpertClick }) => {
           borderBottomColor: navBorder,
         }}
         animate={{
-          y: showNavbar ? 0 : '-100%',
-          opacity: showNavbar ? 1 : 0,
-          marginLeft: showNavbar ? '0px' : '48px',
-          marginRight: showNavbar ? '0px' : '48px',
-          borderRadius: showNavbar ? '0px' : '999px',
-          marginTop: showNavbar ? '0px' : '10px',
+          y: navbarVisible ? 0 : '-100%',
         }}
         transition={{
-          y: { type: 'spring', stiffness: 260, damping: 28, mass: 0.8 },
-          opacity: { duration: 0.25, ease: 'easeInOut' },
-          marginLeft: { type: 'spring', stiffness: 200, damping: 26 },
-          marginRight: { type: 'spring', stiffness: 200, damping: 26 },
-          borderRadius: { duration: 0.35, ease: [0.22, 1, 0.36, 1] },
-          marginTop: { duration: 0.35, ease: [0.22, 1, 0.36, 1] },
+          y: { duration: 0.32, ease: [0.22, 1, 0.36, 1] },
         }}
         className={[
           'fixed top-0 left-0 right-0 z-50',   
           'will-change-transform',
           'border-b backdrop-blur-xl',
-          !showNavbar && 'pointer-events-none',
+          !navbarVisible && 'pointer-events-none',
         ].filter(Boolean).join(' ')}
       >
-        {/* ... rest of your nav content unchanged ... */}
+        <Motion.span
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-x-0 bottom-0 h-px"
+          style={{
+            opacity: accentOpacity,
+            background: 'linear-gradient(90deg, transparent, var(--primary-light), transparent)',
+          }}
+        />
 
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
 
@@ -234,7 +247,7 @@ const Navbar = ({ onProfileClick, onAddExpertClick }) => {
           <div className="hidden md:flex items-center gap-5 flex-1 justify-center">
 
             <Link to="/"><NavLink>Home</NavLink></Link>
-            <Link to="/astromall"><NavLink>Astromall</NavLink></Link>
+            <Link to="/services"><NavLink>Services</NavLink></Link>
             <Link to="/horoscopepage"><NavLink>Horoscope</NavLink></Link>
 
             {/* Kundli */}
@@ -248,11 +261,11 @@ const Navbar = ({ onProfileClick, onAddExpertClick }) => {
                 {openDropdown === 'kundli' && (
                   <>
                     <div className="absolute top-full left-0 h-3 w-full" />
-                    <motion.div {...ddAnim} className={DD}>
+                    <Motion.div {...ddAnim} className={DD}>
                       <Pip />
                       <DropRow to="/kundli" icon={<Star size={14} />} label="Free Kundli" onClick={requireAuth} />
                       <DropRow to="/kundli-matching" icon={<Heart size={14} />} label="Kundli Matching" onClick={requireAuth} />
-                    </motion.div>
+                    </Motion.div>
                   </>
                 )}
               </AnimatePresence>
@@ -288,40 +301,18 @@ const Navbar = ({ onProfileClick, onAddExpertClick }) => {
                 {openDropdown === 'contact' && (
                   <>
                     <div className="absolute top-full left-0 h-3 w-full" />
-                    <motion.div {...ddAnim} className={DD}>
+                    <Motion.div {...ddAnim} className={DD}>
                       <Pip />
                       <DropRow to="/chat" icon={<MessageCircle size={14} />} label="Chat with Expert" onClick={requireAuth} />
                       <DropRow to="/call" icon={<Phone size={14} />} label="Talk to Expert" onClick={requireAuth} />
                       <DropRow to="/contact" icon={<Heart size={14} />} label="Contact Us" />
-                    </motion.div>
+                    </Motion.div>
                   </>
                 )}
               </AnimatePresence>
             </div>
 
-            {/* Blogs */}
-            <div className="relative" onMouseEnter={() => toggle('blogs')} onMouseLeave={close}>
-              <NavLink>
-                Blogs
-                <ChevronDown size={13} className={`text-[var(--primary)] transition-transform duration-300
-                  ${openDropdown === 'blogs' ? 'rotate-180' : ''}`} />
-              </NavLink>
-              <AnimatePresence>
-                {openDropdown === 'blogs' && (
-                  <>
-                    <div className="absolute top-full left-0 h-3 w-full" />
-                    <motion.div {...ddAnim} className={`${DD} left-auto right-0`}>
-                      <Pip right />
-                      <DropRow to="/blog/love" icon={<span>💖</span>} label="Love & Relationships" sub="Find your soulmate" />
-
-                      <DropRow to="/blog/career" icon={<span>💼</span>} label="Career" sub="Professional guidance" />
-
-                      <DropRow to="/blog" icon={<span>💼</span>} label="Blog" sub="General Blogs" />
-                    </motion.div>
-                  </>
-                )}
-              </AnimatePresence>
-            </div>
+            <Link to="/blog"><NavLink>Blog</NavLink></Link>
 
           </div>
 
@@ -329,27 +320,6 @@ const Navbar = ({ onProfileClick, onAddExpertClick }) => {
           <div className="flex items-center gap-2.5 flex-shrink-0">
             {currentUser ? (
               <>
-                {/* Cart */}
-                <Link to="/cart" className="relative group">
-                  <div className="w-9 h-9 rounded-full flex items-center justify-center
-                    bg-[var(--accent-bg)] border border-[var(--accent-border)]
-                    hover:bg-[var(--bg-high)] transition-colors duration-200">
-                    <ShoppingCart size={17} className="text-[var(--primary)]" />
-                  </div>
-                  <AnimatePresence>
-                    {totalItems > 0 && (
-                      <motion.span
-                        initial={{ scale: 0 }} animate={{ scale: 1 }} exit={{ scale: 0 }}
-                        className="absolute -top-1 -right-1 gradient-primary text-white
-                          text-[10px] font-bold min-w-[17px] h-[17px] px-1 rounded-full
-                          flex items-center justify-center leading-none"
-                      >
-                        {totalItems}
-                      </motion.span>
-                    )}
-                  </AnimatePresence>
-                </Link>
-
                 {/* Profile */}
                 <div className="relative" onClick={() => toggle('profile')}>
                   <div className="relative cursor-pointer group">
@@ -365,7 +335,7 @@ const Navbar = ({ onProfileClick, onAddExpertClick }) => {
 
                   <AnimatePresence>
                     {openDropdown === 'profile' && (
-                      <motion.div {...ddAnim} className={`${DD} right-0 left-auto top-[120%]`}>
+                      <Motion.div {...ddAnim} className={`${DD} right-0 left-auto top-[120%]`}>
                         {/* Header */}
                         <div className="px-4 py-3 mb-1 rounded-t-2xl bg-[var(--accent-bg)] border-b border-[var(--border-soft)]">
                           <p className="text-[13px] font-bold truncate text-[var(--text-heading)]">{currentUser.name}</p>
@@ -374,26 +344,22 @@ const Navbar = ({ onProfileClick, onAddExpertClick }) => {
 
                         <DropRow to="#" icon={<UserIcon size={14} />} label="Profile" onClick={(e) => { e.preventDefault(); onProfileClick(); }} />
 
-                        {/* Wallet (button, not link) */}
-                        <button
-                          onClick={() => { setIsWalletModalOpen(true); close(); }}
-                          className="w-full flex items-center gap-3 px-4 py-2.5 mx-0 rounded-xl
-                            hover:bg-[var(--accent-bg)] transition-colors duration-200 group/w"
-                        >
-                          <span className="flex-shrink-0 w-6 h-6 rounded-full bg-[var(--accent-bg)] border border-[var(--accent-border)]
-                            flex items-center justify-center group-hover/w:scale-110 transition-transform">
-                            <Wallet size={12} className="text-[var(--primary)]" />
-                          </span>
-                          <div className="text-left">
-                            <p className="text-[13px] font-semibold text-[var(--text-heading)] group-hover/w:text-[var(--primary)] transition-colors leading-none mb-0.5">
-                              My Wallet
-                            </p>
-                            <p className="text-[11px] font-semibold text-[var(--primary)]">₹ 150 available</p>
-                          </div>
-                        </button>
+                        <DropRow to="/profile/service-bookings" icon={<BookOpenCheck size={14} />} label="My Service Bookings" onClick={close} />
+                        <DropRow to="/profile/notifications" icon={<Bell size={14} />} label="Notifications" onClick={close} />
 
                         {currentUser.role === 'admin' && (
-                          <DropRow to="#" icon={<ShoppingBag size={14} />} label="Add Product" onClick={(e) => { e.preventDefault(); navigate('/addproduct') }} />
+                          <>
+                            <DropRow to="/admin/providers" icon={<ShieldCheck size={14} />} label="Provider Reviews" onClick={close} />
+                            <DropRow to="/admin/services" icon={<BookOpenCheck size={14} />} label="Service Catalog" onClick={close} />
+                            <DropRow to="/admin/blog" icon={<Newspaper size={14} />} label="Blog Management" onClick={close} />
+                          </>
+                        )}
+
+                        {['pandit', 'astrologer', 'provider'].includes(currentUser.role) && currentUser.providerVerificationStatus === 'approved' && (
+                          <>
+                            <DropRow to="/provider/workspace" icon={<CalendarClock size={14} />} label="Services & Availability" onClick={close} />
+                            <DropRow to="/provider/deliveries" icon={<CheckCircle2 size={14} />} label="Service Delivery" onClick={close} />
+                          </>
                         )}
 
                         <DropRow to="#" icon={<UserIcon size={14} />} label="Join as an Expert" onClick={(e) => { e.preventDefault(); onAddExpertClick(); }} />
@@ -408,7 +374,7 @@ const Navbar = ({ onProfileClick, onAddExpertClick }) => {
                             <span className="text-[13px] font-semibold text-red-500">Logout</span>
                           </button>
                         </div>
-                      </motion.div>
+                      </Motion.div>
                     )}
                   </AnimatePresence>
                 </div>
@@ -416,7 +382,7 @@ const Navbar = ({ onProfileClick, onAddExpertClick }) => {
             ) : (
 
               <ShineWrapper>
-                <motion.button
+                <Motion.button
                   whileHover={{ scale: 1.04, y: -1 }}
                   whileTap={{ scale: 0.96 }}
                   onClick={() => openAuth('login')}
@@ -424,7 +390,7 @@ const Navbar = ({ onProfileClick, onAddExpertClick }) => {
                 >
                   Get Started
                   <Sparkles size={13} />
-                </motion.button>
+                </Motion.button>
               </ShineWrapper>
             )}
 
@@ -440,7 +406,7 @@ const Navbar = ({ onProfileClick, onAddExpertClick }) => {
           </div>
 
         </div>
-      </motion.nav>
+      </Motion.nav>
 
       {/* ════════════════════════════
           MOBILE DRAWER
@@ -448,14 +414,14 @@ const Navbar = ({ onProfileClick, onAddExpertClick }) => {
       <AnimatePresence>
         {mobileMenuOpen && (
           <>
-            <motion.div
+            <Motion.div
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
               className="fixed inset-0 bg-[var(--text)]/40 backdrop-blur-sm z-[100]"
               onClick={() => setMobileMenuOpen(false)}
             />
-            <motion.div
+            <Motion.div
               initial={{ x: '-100%' }}
               animate={{ x: 0 }}
               exit={{ x: '-100%' }}
@@ -492,9 +458,9 @@ const Navbar = ({ onProfileClick, onAddExpertClick }) => {
                   { to: '/chat', icon: <MessageCircle size={16} />, label: 'Chat with Expert' },
                   { to: '/call', icon: <Phone size={16} />, label: 'Talk to Expert' },
                   { to: '/kundli', icon: <Star size={16} />, label: 'Free Kundli' },
-                  { to: '/astromall', icon: <ShoppingBag size={16} />, label: 'Astromall Shop' },
-                  { to: '/horoscope/daily', icon: <span>🔮</span>, label: 'Daily Horoscope' },
-                  { to: '/blog/love', icon: <Heart size={16} />, label: 'Love Blogs' },
+                  { to: '/services', icon: <BookOpenCheck size={16} />, label: 'Services' },
+                  { to: '/horoscopepage', icon: <span>🔮</span>, label: 'Daily Horoscope' },
+                  { to: '/blog', icon: <BookOpenCheck size={16} />, label: 'Blog' },
                 ].map(({ to, icon, label }) => (
                   <Link
                     key={to}
@@ -514,28 +480,46 @@ const Navbar = ({ onProfileClick, onAddExpertClick }) => {
                     </span>
                   </Link>
                 ))}
+                {currentUser?.role === 'admin' && (
+                  <>
+                    <MobileWorkspaceLink to="/admin/providers" icon={<ShieldCheck size={16} />} label="Provider Reviews" close={() => setMobileMenuOpen(false)} />
+                    <MobileWorkspaceLink to="/admin/services" icon={<BookOpenCheck size={16} />} label="Service Catalog" close={() => setMobileMenuOpen(false)} />
+                    <MobileWorkspaceLink to="/admin/blog" icon={<Newspaper size={16} />} label="Blog Management" close={() => setMobileMenuOpen(false)} />
+                  </>
+                )}
+                {currentUser && (
+                  <>
+                    <MobileWorkspaceLink to="/profile/service-bookings" icon={<BookOpenCheck size={16} />} label="My Service Bookings" close={() => setMobileMenuOpen(false)} />
+                    <MobileWorkspaceLink to="/profile/notifications" icon={<Bell size={16} />} label="Notifications" close={() => setMobileMenuOpen(false)} />
+                  </>
+                )}
+                {['pandit', 'astrologer', 'provider'].includes(currentUser?.role) && currentUser?.providerVerificationStatus === 'approved' && (
+                  <>
+                    <MobileWorkspaceLink to="/provider/workspace" icon={<CalendarClock size={16} />} label="Services & Availability" close={() => setMobileMenuOpen(false)} />
+                    <MobileWorkspaceLink to="/provider/deliveries" icon={<CheckCircle2 size={16} />} label="Service Delivery" close={() => setMobileMenuOpen(false)} />
+                  </>
+                )}
               </div>
 
               {/* Footer CTA */}
               {!currentUser && (
                 <div className="p-4 border-t border-[var(--border-soft)] bg-[var(--accent-bg)]">
-                  <motion.button
+                  <Motion.button
                     whileTap={{ scale: 0.97 }}
                     onClick={() => { setMobileMenuOpen(false); openAuth('login'); }}
                     className="btn-primary w-full flex items-center justify-center gap-2 text-sm py-3.5 cursor-pointer"
                   >
                     <Sparkles size={14} />
                     Get Started Free
-                  </motion.button>
+                  </Motion.button>
                 </div>
               )}
-            </motion.div>
+            </Motion.div>
           </>
         )}
       </AnimatePresence>
 
       <AuthModal isOpen={isAuthModalOpen} onClose={() => setIsAuthModalOpen(false)} defaultTab={authTab} />
-      <WalletModal isOpen={isWalletModalOpen} onClose={() => setIsWalletModalOpen(false)} />
     </>
   );
 };

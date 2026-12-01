@@ -105,11 +105,13 @@ function AstroCard({ astro, onCardClick, onChatClick }) {
             }}
           >
             <div className="rounded-full p-[2px] bg-[var(--bg-elevated)]">
-              <img
-                src={astro.profileImage || `https://i.pravatar.cc/80?img=${(astro._id?.charCodeAt(0) % 10) + 1}`}
-                alt={astro.userId?.name}
-                className="w-14 h-14 rounded-full object-cover block"
-              />
+              {astro.profileImage ? (
+                <img src={astro.profileImage} alt={astro.userId?.name || astro.fullName} className="w-14 h-14 rounded-full object-cover block" />
+              ) : (
+                <div className="w-14 h-14 rounded-full flex items-center justify-center bg-[var(--accent-bg)] text-[var(--primary)] font-bold text-lg">
+                  {(astro.fullName || astro.userId?.name || 'A').charAt(0).toUpperCase()}
+                </div>
+              )}
             </div>
           </motion.div>
 
@@ -136,7 +138,7 @@ fullName || astro.userId?.name}
               className="flex items-center gap-1 text-xs font-bold px-2 py-0.5 rounded-full flex-shrink-0 bg-[var(--accent-bg)] border border-[var(--accent-border)] text-[var(--primary)]"
             >
               <Star size={10} className="fill-yellow-400 text-yellow-400" />
-              {astro.rating?.toFixed(1) || '5.0'}
+              {Number(astro.averageRating ?? astro.rating ?? 0).toFixed(1)}
             </motion.div>
           </div>
 
@@ -250,11 +252,23 @@ const Chat = () => {
     fetchAstrologers();
   }, []);
 
-  const filtered = astrologers.filter(a =>
-    !search ||
-    a.userId?.name?.toLowerCase().includes(search.toLowerCase()) ||
-    a.specialties?.some(s => s.toLowerCase().includes(search.toLowerCase()))
-  );
+  const filtered = astrologers.filter((a) => {
+    const matchesSearch = !search ||
+      a.userId?.name?.toLowerCase().includes(search.toLowerCase()) ||
+      a.fullName?.toLowerCase().includes(search.toLowerCase()) ||
+      a.specialties?.some((specialty) => specialty.toLowerCase().includes(search.toLowerCase()));
+    const rating = Number(a.averageRating ?? a.rating ?? 0);
+    const matchesFilter = activeFilter === 'All' ||
+      (activeFilter === 'Online Now' && a.isOnline) ||
+      (activeFilter === 'Top Rated' && rating >= 4) ||
+      (activeFilter === 'Most Experienced' && Number(a.experienceYears || 0) >= 10) ||
+      a.specialties?.some((specialty) => specialty.toLowerCase().includes(activeFilter.toLowerCase()));
+    return matchesSearch && matchesFilter;
+  });
+
+  const averageRating = filtered.length
+    ? filtered.reduce((sum, astrologer) => sum + Number(astrologer.averageRating ?? astrologer.rating ?? 0), 0) / filtered.length
+    : 0;
 
   function handleCardClick(e, astroId) {
     e.stopPropagation();
@@ -427,7 +441,7 @@ const Chat = () => {
           {[
             { dot: '#22c55e', label: `${filtered.filter(a => a.isOnline).length} Online Now` },
             { dot: 'var(--primary)', label: `${filtered.length} Experts` },
-            { dot: '#f59e0b', label: 'Avg 4.8★' },
+            { dot: '#f59e0b', label: `Avg ${averageRating.toFixed(1)}★` },
           ].map((s, i) => (
             <div key={i} className="flex items-center gap-2">
               <motion.span

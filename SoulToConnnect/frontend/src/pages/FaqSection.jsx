@@ -1,288 +1,112 @@
-import React, { useState } from "react";
-import { motion, AnimatePresence } from "framer-motion";
-import { Sparkles, ChevronDown, MessageSquare } from "lucide-react";
-import panditImg from "./pandit.png";
-import Counter from "./Counter";
-import LiquidWaveText from "../Animation/LiquidWaveText";
+import { useState } from 'react';
+import { Link } from 'react-router-dom';
+import { AnimatePresence, motion as Motion, useReducedMotion } from 'framer-motion';
+import { ArrowRight, ChevronDown, MessageSquareText, ShieldCheck } from 'lucide-react';
 
-import LetterReveal from "../Animation/LetterReveal";
+const containerClass = 'mx-auto w-full max-w-[1180px] px-4 sm:px-6 lg:px-8';
+const focusRingClass = 'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--bg)]';
 
-const faqData = [
+const faqItems = [
   {
-    question: "Is there a free astrology consultation available?",
-    answer:
-      "Yes, you can try our astrology services free for 30 minutes. Our experts will guide you based on your birth chart.",
+    question: 'What does a verified provider mean?',
+    answer: 'A verified label means the provider completed the platform review process and was approved using the information available at that time. You should still review the provider profile, offering details, delivery mode and customer feedback before booking.',
   },
   {
-    question: "Can I change my astrology plan later?",
-    answer:
-      "Of course. Our plans are flexible. You can upgrade or downgrade anytime based on your needs.",
+    question: 'When is my service booking confirmed?',
+    answer: 'Selecting a slot creates a temporary hold. The booking becomes confirmed only after the payment gateway verifies the payment and SoulToConnect successfully records the booking against that slot.',
   },
   {
-    question: "What is your cancellation policy?",
-    answer:
-      "You can cancel your consultation anytime. Refunds are processed based on unused sessions.",
+    question: 'How do cancellations and refunds work?',
+    answer: 'Customer cancellation currently closes two hours before the scheduled start. Eligible captured payments are refunded through the original payment method. Refunds can remain pending while the gateway or bank processes them, and failed automatic refunds are sent for support review.',
   },
   {
-    question: "Can I add personal details to my report?",
-    answer:
-      "Yes, you can customize your astrology reports with additional personal or spiritual details.",
+    question: 'Can I reschedule a booking?',
+    answer: 'A paid, confirmed booking can be moved before its start time when the same provider has another compatible future slot available. The original slot is released after the replacement slot is secured.',
+  },
+  {
+    question: 'Are services online or in person?',
+    answer: 'That depends on the offering. The service page shows the supported delivery modes. Online calls are available only for paid online bookings that are confirmed or in progress; in-person bookings require a service address.',
+  },
+  {
+    question: 'Are astrology results professional advice?',
+    answer: 'No. Astrology, kundli, horoscope and compatibility results are traditional interpretive tools and are not guaranteed predictions or substitutes for qualified medical, legal, financial or mental-health advice.',
   },
 ];
 
 const FaqSection = () => {
+  const reduceMotion = useReducedMotion();
   const [activeIndex, setActiveIndex] = useState(0);
 
-  const toggleFAQ = (index) => {
-    setActiveIndex(index === activeIndex ? null : index);
-  };
-
   return (
-    <section id="faq" className="section" style={{ background: "var(--bg-soft)" }}>
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="grid md:grid-cols-2 gap-12 lg:gap-20 items-center">
+    <section id="faq" className="bg-[var(--bg)] py-16 md:py-24">
+      <div className={`${containerClass} grid items-start gap-10 min-[761px]:grid-cols-[minmax(260px,0.72fr)_minmax(0,1.28fr)] min-[761px]:gap-[clamp(2rem,7vw,5.5rem)]`}>
+        <div className="min-[761px]:sticky min-[761px]:top-24">
+          <p className="mb-3 text-sm font-extrabold uppercase tracking-[0.16em] text-[var(--primary)]">Help and policies</p>
+          <h2 className="text-3xl font-extrabold leading-tight tracking-[-0.04em] text-[var(--text-heading)] sm:text-4xl">Frequently asked questions</h2>
+          <p className="mt-3 text-base leading-7 text-[var(--text-muted)]">Clear answers about provider review, booking confirmation, delivery, cancellation and refunds.</p>
 
-          {/* ── LEFT: FAQ ── */}
-          <motion.div
-            initial={{ opacity: 0, x: -32 }}
-            whileInView={{ opacity: 1, x: 0 }}
-            viewport={{ once: true }}
-            transition={{ duration: 0.7, ease: [0.16, 1, 0.3, 1] }}
-          >
-            {/* Label pill — identical to Home SLabel */}
-            <motion.div
-              initial={{ opacity: 0, y: 10 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true }}
-              className="inline-flex items-center gap-2 rounded-full px-4 py-1.5 mb-5 text-xs font-semibold uppercase tracking-widest"
-              style={{
-                background: "var(--accent-bg)",
-                border: "1px solid var(--accent-border)",
-                color: "var(--primary)",
-              }}
-            >
-              <Sparkles size={12} /> Support
-            </motion.div>
-
-            <h2
-              className="text-3xl md:text-4xl lg:text-5xl font-bold mb-4 tracking-tight leading-tight"
-              style={{
-                color: "var(--text-heading)",
-                fontFamily: "Poppins, sans-serif",
-                letterSpacing: "-0.03em",
-              }}
-            >
-              <LiquidWaveText text="Frequently Asked"/>
-             
-              <br />
-              <span
-                style={{
-                  background: "var(--gradient-primary)",
-                  WebkitBackgroundClip: "text",
-                  WebkitTextFillColor: "transparent",
-                  backgroundClip: "text",
-                }}
-              >
-                  <LiquidWaveText text="Questions"/>
-                
-              </span>
-            </h2>
-
-            <p className="text-base leading-relaxed mb-10 max-w-md" style={{ color: "var(--text-muted)" }}>
-              <LetterReveal text=""/>
-              Everything you need to know about astrology readings and services.
-              Can't find your answer? Chat with our spiritual guides.
-             
-            </p>
-
-            {/* FAQ Items */}
-            <div className="space-y-3">
-              {faqData.map((item, index) => {
-                const isOpen = activeIndex === index;
-                return (
-                  <motion.div
-                    key={index}
-                    initial={{ opacity: 0, y: 20 }}
-                    whileInView={{ opacity: 1, y: 0 }}
-                    viewport={{ once: true }}
-                    transition={{ delay: index * 0.08 }}
-                    onClick={() => toggleFAQ(index)}
-                    className="rounded-2xl cursor-pointer transition-all duration-300 overflow-hidden"
-                    style={{
-                      background: isOpen ? "var(--bg-elevated)" : "var(--bg-elevated)",
-                      border: isOpen
-                        ? "1px solid var(--accent-border)"
-                        : "1px solid var(--border-soft)",
-                      boxShadow: isOpen ? "var(--shadow-md)" : "var(--shadow-sm)",
-                      transform: isOpen ? "translateY(-2px)" : "translateY(0)",
-                    }}
-                    onMouseEnter={e => {
-                      if (!isOpen) e.currentTarget.style.borderColor = "var(--accent-border)";
-                    }}
-                    onMouseLeave={e => {
-                      if (!isOpen) e.currentTarget.style.borderColor = "var(--border-soft)";
-                    }}
-                  >
-                    {/* Question row */}
-                    <div className="flex justify-between items-center gap-4 p-5">
-                      <h3
-                        className="font-semibold text-base leading-snug"
-                        style={{
-                          color: isOpen ? "var(--text-heading)" : "var(--text)",
-                          fontFamily: "Poppins, sans-serif",
-                        }}
-                      >
-                        {item.question}
-                      </h3>
-
-                      <motion.div
-                        animate={{ rotate: isOpen ? 180 : 0 }}
-                        transition={{ duration: 0.25, ease: "easeInOut" }}
-                        className="w-7 h-7 rounded-full flex items-center justify-center flex-shrink-0"
-                        style={{
-                          background: isOpen ? "var(--accent-bg)" : "var(--bg-soft)",
-                          border: "1px solid var(--border-soft)",
-                          color: isOpen ? "var(--primary-light)" : "var(--text-soft)",
-                        }}
-                      >
-                        <ChevronDown size={14} />
-                      </motion.div>
-                    </div>
-
-                    {/* Answer */}
-                    <AnimatePresence initial={false}>
-                      {isOpen && (
-                        <motion.div
-                          key="answer"
-                          initial={{ height: 0, opacity: 0 }}
-                          animate={{ height: "auto", opacity: 1 }}
-                          exit={{ height: 0, opacity: 0 }}
-                          transition={{ duration: 0.28, ease: "easeInOut" }}
-                          style={{ overflow: "hidden" }}
-                        >
-                          <p
-                            className="text-sm leading-relaxed px-5 pb-5"
-                            style={{ color: "var(--text-muted)" }}
-                          >
-                            <LetterReveal text={item.answer}/>
-                          </p>
-                        </motion.div>
-                      )}
-                    </AnimatePresence>
-                  </motion.div>
-                );
-              })}
+          <div className="mt-6 flex gap-3 rounded-2xl border border-[var(--border-soft)] bg-[var(--bg-soft)] p-4">
+            <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-[var(--accent-bg)] text-[var(--primary)]" aria-hidden="true">
+              <MessageSquareText size={20} />
+            </span>
+            <div>
+              <h3 className="text-base font-extrabold text-[var(--text-heading)]">Need help with a specific record?</h3>
+              <p className="mt-1 text-sm leading-6 text-[var(--text-muted)]">Send the booking, order or payment reference through the support form.</p>
+              <Link to="/contact" className={`mt-3 inline-flex items-center gap-2 rounded text-sm font-extrabold text-[var(--primary)] hover:underline hover:underline-offset-4 ${focusRingClass}`}>
+                Contact support <ArrowRight size={15} aria-hidden="true" />
+              </Link>
             </div>
+          </div>
 
-            {/* CTA below FAQs */}
-            <motion.div
-              initial={{ opacity: 0, y: 12 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true }}
-              transition={{ delay: 0.4 }}
-              className="mt-8 flex items-center gap-3"
-            >
-              <a
-                href="/chat"
-                className="btn-primary flex items-center gap-2 text-sm"
-                style={{ textDecoration: "none" }}
-              >
-                <MessageSquare size={15} /> Chat with a Guide
-              </a>
-              <span className="text-sm" style={{ color: "var(--text-soft)" }}>
-                <LetterReveal text="We typically reply in minutes."/>
-                
-              </span>
-            </motion.div>
-          </motion.div>
-
-         <motion.div
-  initial={{ opacity: 0, x: 32 }}
-  whileInView={{ opacity: 1, x: 0 }}
-  viewport={{ once: true }}
-  transition={{ duration: 0.7, ease: [0.16, 1, 0.3, 1], delay: 0.1 }}
-  className="relative w-full"
->
-  {/* Glow (linked ONLY to image hover) */}
-  <div
-    className="absolute -inset-6 rounded-3xl pointer-events-none opacity-0 transition-all duration-500 group-hover:opacity-100"
-    style={{
-      background:
-        "radial-gradient(ellipse at center, rgba(255,98,0,0.12) 0%, transparent 70%)",
-      filter: "blur(30px)",
-    }}
-  />
-
-  <div
-    className="relative w-full h-[420px] md:h-[520px] rounded-2xl overflow-hidden group"
-    style={{
-      border: "1px solid var(--border-soft)",
-      boxShadow: "var(--shadow-lg)",
-    }}
-  >
-    {/* ✅ IMAGE ONLY SCALE */}
-    <img
-      src={panditImg}
-      alt="Astrology Expert"
-      className="w-full h-full object-cover transition-transform duration-700 ease-out group-hover:scale-110"
-    />
-
-    {/* Bottom chip (UNCHANGED) */}
-    <motion.div
-      initial={{ opacity: 0, y: 12 }}
-      whileInView={{ opacity: 1, y: 0 }}
-      viewport={{ once: true }}
-      transition={{ delay: 0.5, type: "spring", stiffness: 200 }}
-      whileHover={{ scale: 1.06, y: -4 }}
-      className="absolute bottom-5 left-5 flex items-center gap-2 px-4 py-2.5 rounded-2xl"
-      style={{
-        background: "var(--bg-glass)",
-        backdropFilter: "blur(16px)",
-        WebkitBackdropFilter: "blur(16px)",
-        border: "1px solid var(--glass-border)",
-        boxShadow: "var(--shadow-md)",
-      }}
-    >
-      <span className="text-lg">🙏</span>
-      <div>
-        <div className="text-xs font-bold leading-tight" style={{ color: "var(--text-heading)" }}>
-          <Counter to={10000}/>+ Pandits
+          <Link to="/terms" className={`mt-4 inline-flex items-center gap-2 rounded text-sm font-extrabold text-[var(--primary)] hover:underline hover:underline-offset-4 ${focusRingClass}`}>
+            <ShieldCheck size={16} aria-hidden="true" /> Read the complete Terms of Use
+          </Link>
         </div>
-        <div className="text-[11px]" style={{ color: "var(--text-soft)" }}>
-          Verified & Trusted
-        </div>
-      </div>
-    </motion.div>
 
-    {/* Top chip (UNCHANGED) */}
-    <motion.div
-      initial={{ opacity: 0, y: -12 }}
-      whileInView={{ opacity: 1, y: 0 }}
-      viewport={{ once: true }}
-      transition={{ delay: 0.65, type: "spring", stiffness: 200 }}
-      whileHover={{ scale: 1.06, y: -4 }}
-      className="absolute top-5 right-5 flex items-center gap-2 px-4 py-2.5 rounded-2xl"
-      style={{
-        background: "var(--bg-glass)",
-        backdropFilter: "blur(16px)",
-        WebkitBackdropFilter: "blur(16px)",
-        border: "1px solid var(--glass-border)",
-        boxShadow: "var(--shadow-md)",
-      }}
-    >
-      <span className="text-lg">⭐</span>
-      <div>
-        <div className="text-xs font-bold leading-tight" style={{ color: "var(--text-heading)" }}>
-          4.9 / 5 Rating
-        </div>
-        <div className="text-[11px]" style={{ color: "var(--text-soft)" }}>
-          50k+ Reviews
-        </div>
-      </div>
-    </motion.div>
-  </div>
-</motion.div>
+        <div className="border-t border-[var(--border-soft)]">
+          {faqItems.map((item, index) => {
+            const isOpen = activeIndex === index;
+            const buttonId = `home-faq-button-${index}`;
+            const panelId = `home-faq-panel-${index}`;
 
+            return (
+              <article key={item.question} className="border-b border-[var(--border-soft)]">
+                <h3>
+                  <button
+                    id={buttonId}
+                    type="button"
+                    aria-expanded={isOpen}
+                    aria-controls={panelId}
+                    onClick={() => setActiveIndex(isOpen ? null : index)}
+                    className={`group flex w-full items-center justify-between gap-4 rounded-md px-1 py-5 text-left text-base font-extrabold text-[var(--text-heading)] ${focusRingClass}`}
+                  >
+                    <span>{item.question}</span>
+                    <ChevronDown
+                      size={19}
+                      className={`shrink-0 text-[var(--text-soft)] transition duration-200 group-hover:text-[var(--primary)] motion-reduce:transition-none ${isOpen ? 'rotate-180 text-[var(--primary)]' : ''}`}
+                      aria-hidden="true"
+                    />
+                  </button>
+                </h3>
+                <AnimatePresence initial={false}>
+                  {isOpen && (
+                    <Motion.div
+                      id={panelId}
+                      role="region"
+                      aria-labelledby={buttonId}
+                      initial={reduceMotion ? false : { height: 0, opacity: 0 }}
+                      animate={reduceMotion ? undefined : { height: 'auto', opacity: 1 }}
+                      exit={reduceMotion ? undefined : { height: 0, opacity: 0 }}
+                      transition={{ duration: 0.22, ease: 'easeOut' }}
+                      className="overflow-hidden"
+                    >
+                      <p className="pb-5 pl-1 pr-8 text-base leading-7 text-[var(--text-muted)]">{item.answer}</p>
+                    </Motion.div>
+                  )}
+                </AnimatePresence>
+              </article>
+            );
+          })}
         </div>
       </div>
     </section>
