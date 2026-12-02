@@ -8,10 +8,10 @@ import {
   Clock3,
   HandCoins,
   Info,
+  Landmark,
   LoaderCircle,
   RefreshCw,
   ShieldCheck,
-  WalletCards,
 } from 'lucide-react';
 import { financeRequest, formatFinanceDate, formatMoney } from '../services/financeApi';
 
@@ -116,7 +116,7 @@ const ProviderFinance = () => {
             { icon: BadgeIndianRupee, label: 'Gross service value', value: formatMoney(currentBalance.grossMinor, currency), note: 'Before platform commission' },
             { icon: HandCoins, label: 'Platform commission', value: formatMoney(currentBalance.commissionMinor, currency), note: 'Deducted from completed work' },
             { icon: CheckCircle2, label: 'Net earnings', value: formatMoney(currentBalance.netEarnedMinor, currency), note: 'After platform commission' },
-            { icon: WalletCards, label: 'Available for payout', value: formatMoney(currentBalance.availableMinor, currency), note: 'Ready to request' },
+            { icon: Landmark, label: 'Available for payout', value: formatMoney(currentBalance.availableMinor, currency), note: 'Ready to request' },
             { icon: Clock3, label: 'Payout pending', value: formatMoney(currentBalance.pendingMinor, currency), note: openPayout ? `Status: ${openPayout.status.toLowerCase()}` : 'No open payout' },
             { icon: BanknoteArrowUp, label: 'Paid out', value: formatMoney(currentBalance.paidMinor, currency), note: 'Settled earnings' },
           ].map((item) => (

@@ -7,7 +7,6 @@ const ServiceBooking = require("../models/ServiceBooking");
 const ProviderService = require("../models/providerService.model");
 const ProviderAvailability = require("../models/providerAvailability.model");
 const User = require("../models/user.model");
-const WalletTransaction = require("../models/WalletTransaction");
 const { queueServiceBookingNotification } = require("../services/serviceBookingNotification.service");
 const { enqueueNotificationEmail } = require("../services/notificationQueue.service");
 const {
@@ -117,19 +116,6 @@ const resolvePaymentContext = async (req) => {
       customerLocale: cleanText(req.body.customerLocale || "en-IN", 50),
       holdExpiresAt: availability.hold.expiresAt,
       retryOrder,
-    };
-  }
-
-  const walletTopupAmount = Number(req.body.walletTopupAmount);
-  if (Number.isFinite(walletTopupAmount)) {
-    if (walletTopupAmount < 1 || walletTopupAmount > 10000000) {
-      return { error: "Invalid wallet top-up amount", status: 400 };
-    }
-    return {
-      contextType: "wallet_topup",
-      amountMinor: Math.round(walletTopupAmount * 100),
-      currency: String(req.body.currency || process.env.DEFAULT_CURRENCY || "INR").toUpperCase(),
-      receipt: buildReceipt("wallet", new mongoose.Types.ObjectId()),
     };
   }
 
@@ -305,13 +291,9 @@ const finalizePaymentOrder = async (paymentOrder, paymentId, signature = null) =
     const booking = paymentOrder.contextType === "catalog_hold"
       ? await ServiceBooking.findOne({ paymentOrderId: paymentOrder._id })
       : null;
-    const walletTransaction = paymentOrder.contextType === "wallet_topup" && paymentOrder.gatewayPaymentId
-      ? await WalletTransaction.findOne({ referenceId: paymentOrder.gatewayPaymentId, type: "credit" })
-      : null;
     const accountingPosted = await syncCapturedPaymentAccounting(paymentOrder);
     return {
       booking,
-      walletTransaction,
       alreadyProcessed: true,
       needsReview: paymentOrder.status === "paid_needs_review",
       reason: paymentOrder.failureReason || null,
@@ -323,24 +305,6 @@ const finalizePaymentOrder = async (paymentOrder, paymentId, signature = null) =
 
   if (paymentOrder.contextType === "catalog_hold") {
     result = await finalizeCatalogPayment(paymentOrder, paymentId);
-  } else if (paymentOrder.contextType === "wallet_topup") {
-    const amount = paymentOrder.amountMinor / 100;
-    const transaction = await WalletTransaction.findOneAndUpdate(
-      { referenceId: paymentId, type: "credit" },
-      {
-        $setOnInsert: {
-          userId: paymentOrder.userId,
-          amount,
-          currency: paymentOrder.currency,
-          type: "credit",
-          description: "Wallet top-up",
-          referenceId: paymentId,
-          status: "success",
-        },
-      },
-      { upsert: true, new: true, runValidators: true },
-    );
-    result = { walletTransaction: transaction };
   }
 
   paymentOrder.gatewayPaymentId = paymentId;
@@ -411,7 +375,6 @@ const verifyPayment = async (req, res) => {
       message,
       contextType: paymentOrder.contextType,
       booking: result.booking || null,
-      walletTransaction: result.walletTransaction || null,
       alreadyProcessed: Boolean(result.alreadyProcessed),
     });
   } catch (error) {

@@ -3,7 +3,6 @@ const ServiceBooking = require("../models/ServiceBooking");
 const Provider = require("../models/provider.model");
 const ProviderEarning = require("../models/ProviderEarning");
 const Refund = require("../models/Refund");
-const WalletTransaction = require("../models/WalletTransaction");
 const { accountDescriptors, postLedgerTransaction } = require("./ledger.service");
 
 const failureText = (error) => String(error?.message || error || "Financial posting failed").slice(0, 500);
@@ -32,9 +31,6 @@ const calculateSettlement = (grossMinor, commissionBps = getCommissionBps()) => 
 const captureCreditAccount = (paymentOrder) => {
   if (paymentOrder.contextType === "catalog_hold") {
     return accountDescriptors.serviceEscrow(paymentOrder.currency);
-  }
-  if (paymentOrder.contextType === "wallet_topup") {
-    return accountDescriptors.customerWallet(paymentOrder.userId, paymentOrder.currency);
   }
   return accountDescriptors.platformRevenue(paymentOrder.currency);
 };
@@ -310,9 +306,7 @@ const recordProcessedRefund = async ({
     } else if (!earning) {
       const debitAccount = paymentOrder.contextType === "catalog_hold"
         ? accountDescriptors.serviceEscrow(paymentOrder.currency)
-        : paymentOrder.contextType === "wallet_topup"
-          ? accountDescriptors.customerWallet(paymentOrder.userId, paymentOrder.currency)
-          : accountDescriptors.platformRevenue(paymentOrder.currency);
+        : accountDescriptors.platformRevenue(paymentOrder.currency);
       lines.push({
         account: debitAccount,
         direction: "debit",
@@ -360,23 +354,6 @@ const recordProcessedRefund = async ({
         { $set: { "settlement.status": "REVERSED" } },
       );
     }
-    if (paymentOrder.contextType === "wallet_topup") {
-      await WalletTransaction.findOneAndUpdate(
-        { referenceId: `refund:${gatewayRefundId || refundRecord._id}`, type: "debit" },
-        {
-          $setOnInsert: {
-            userId: paymentOrder.userId,
-            amount: normalizedAmount / 100,
-            currency: paymentOrder.currency,
-            type: "debit",
-            description: "Wallet top-up refund",
-            status: "success",
-          },
-        },
-        { upsert: true, new: true, runValidators: true },
-      );
-    }
-
     refundRecord.accounting = {
       status: "POSTED",
       ledgerTransactionId: transaction._id,

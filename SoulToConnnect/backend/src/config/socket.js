@@ -5,6 +5,7 @@ const User = require("../models/user.model");
 const Provider = require("../models/provider.model");
 const ServiceBooking = require("../models/ServiceBooking");
 const { getJwtSecret } = require("./environment");
+const { isCallJoinable } = require("../utils/bookingLifecycle");
 
 const allowedOrigins = [
   "https://minorproject-frontend.onrender.com",
@@ -40,23 +41,46 @@ const initSocketIO = (server) => {
   });
 
   const authorizeBooking = async (socket, bookingId) => {
-    if (!mongoose.isValidObjectId(bookingId)) return null;
+    if (!mongoose.isValidObjectId(bookingId)) {
+      return { error: "Invalid booking reference" };
+    }
     const provider = await Provider.findOne({ userId: socket.data.user._id, "verification.status": "verified" }).select("_id").lean();
     const booking = await ServiceBooking.findOne({
       _id: bookingId,
-      "payment.status": "PAID",
-      status: { $in: ["CONFIRMED", "IN_PROGRESS"] },
       $or: [
         { userId: socket.data.user._id },
         ...(provider ? [{ providerId: provider._id }] : []),
       ],
-    }).select("userId providerId serviceId status deliveryMode slot").populate("serviceId", "name").lean();
-    if (!booking || booking.deliveryMode !== "online") return null;
+    }).select("userId providerId serviceId status deliveryMode payment.status slot").populate("serviceId", "name").lean();
+
+    if (!booking) return { error: "This booking is unavailable or does not belong to your account" };
+    if (booking.deliveryMode !== "online") return { error: "This booking is not an online service" };
+    if (booking.payment?.status !== "PAID") return { error: "The booking must be paid before joining the call" };
+    if (!isCallJoinable(booking)) {
+      return {
+        error: booking.status === "COMPLETED"
+          ? "This service is completed, so its video room is closed"
+          : booking.status === "CANCELLED"
+            ? "This booking was cancelled, so its video room is closed"
+            : "The video room opens for confirmed or in-progress bookings",
+      };
+    }
+
     return {
       booking,
       role: String(booking.userId) === String(socket.data.user._id) ? "customer" : "provider",
     };
   };
+
+  const publicBookingAccess = (bookingId, access) => ({
+    success: true,
+    role: access.role,
+    booking: {
+      id: bookingId,
+      status: access.booking.status,
+      serviceName: access.booking.serviceId?.name || "Online service",
+    },
+  });
 
   const leaveBookingRoom = (socket, bookingId) => {
     if (!socket.data.bookingRooms?.has(String(bookingId))) return;
@@ -66,10 +90,17 @@ const initSocketIO = (server) => {
     socket.to(room).emit("booking_peer_left", { bookingId, peerId: socket.id });
   };
 
-  const relaySignal = (eventName, valueKey = "signal") => (socket, payload = {}, callback) => {
+  const relaySignal = (socket, eventName, valueKey = "signal") => (payload = {}, callback) => {
     const bookingId = String(payload.bookingId || "");
-    const targetSocket = io.sockets.sockets.get(payload.to);
-    if (!socket.data.bookingRooms?.has(bookingId) || !targetSocket?.rooms.has(roomName(bookingId))) {
+    const targetId = String(payload.to || "");
+    const targetSocket = io.sockets.sockets.get(targetId);
+    const senderIsAuthorized = socket.data?.bookingRooms?.has(bookingId);
+    const targetIsAuthorized = targetSocket?.rooms.has(roomName(bookingId));
+
+    if (!bookingId || !targetId || payload[valueKey] == null) {
+      return acknowledge(callback, { success: false, message: "Invalid call signal" });
+    }
+    if (!senderIsAuthorized || !targetIsAuthorized) {
       return acknowledge(callback, { success: false, message: "Unauthorized call signal" });
     }
     targetSocket.emit(eventName, { bookingId, from: socket.id, [valueKey]: payload[valueKey] });
@@ -77,11 +108,23 @@ const initSocketIO = (server) => {
   };
 
   io.on("connection", (socket) => {
+    socket.on("check_booking_call_access", async (payload = {}, callback) => {
+      try {
+        const bookingId = String(payload.bookingId || "");
+        const access = await authorizeBooking(socket, bookingId);
+        if (access.error) return acknowledge(callback, { success: false, message: access.error });
+        return acknowledge(callback, publicBookingAccess(bookingId, access));
+      } catch (error) {
+        console.error("CHECK BOOKING CALL ACCESS ERROR:", error);
+        return acknowledge(callback, { success: false, message: "Unable to verify video-room access" });
+      }
+    });
+
     socket.on("join_booking_call", async (payload = {}, callback) => {
       try {
         const bookingId = String(payload.bookingId || "");
         const access = await authorizeBooking(socket, bookingId);
-        if (!access) return acknowledge(callback, { success: false, message: "This online booking is not available for a call" });
+        if (access.error) return acknowledge(callback, { success: false, message: access.error });
 
         const room = roomName(bookingId);
         const existingSockets = [...(io.sockets.adapter.rooms.get(room) || [])].filter((id) => id !== socket.id);
@@ -89,11 +132,7 @@ const initSocketIO = (server) => {
 
         socket.join(room);
         socket.data.bookingRooms.add(bookingId);
-        acknowledge(callback, {
-          success: true,
-          role: access.role,
-          booking: { id: bookingId, status: access.booking.status, serviceName: access.booking.serviceId?.name || "Online service" },
-        });
+        acknowledge(callback, publicBookingAccess(bookingId, access));
 
         if (existingSockets[0]) {
           io.to(existingSockets[0]).emit("booking_peer_ready", { bookingId, peerId: socket.id, shouldCreateOffer: true });
@@ -108,10 +147,10 @@ const initSocketIO = (server) => {
       }
     });
 
-    socket.on("webrtc_offer", relaySignal("webrtc_offer"));
-    socket.on("webrtc_answer", relaySignal("webrtc_answer"));
-    socket.on("webrtc_ice_candidate", relaySignal("webrtc_ice_candidate"));
-    socket.on("booking_media_state", relaySignal("booking_media_state", "media"));
+    socket.on("webrtc_offer", relaySignal(socket, "webrtc_offer"));
+    socket.on("webrtc_answer", relaySignal(socket, "webrtc_answer"));
+    socket.on("webrtc_ice_candidate", relaySignal(socket, "webrtc_ice_candidate"));
+    socket.on("booking_media_state", relaySignal(socket, "booking_media_state", "media"));
     socket.on("leave_booking_call", ({ bookingId } = {}) => leaveBookingRoom(socket, String(bookingId || "")));
 
     socket.on("disconnecting", () => {

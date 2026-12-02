@@ -55,7 +55,6 @@ const authRoutes = require("./routes/auth.route.js");
 const serviceRoutes = require("./routes/service.route");
 const providerRoutes = require("./routes/provider.route.js");
 
-const walletRoutes = require("./routes/walletRoutes.js");
 const contactRoutes = require("./routes/contactRoutes.js");
 const aiRoutes = require("./routes/ai.js");
 const reviewRoutes = require("./routes/reviewRoutes.js");
@@ -73,7 +72,6 @@ app.use("/api/auth", authRoutes);
 app.use("/api/services", serviceRoutes); 
 app.use("/api/providers", providerRoutes); 
 
-app.use("/api/wallet", walletRoutes);
 app.use("/api/ai", aiRoutes);
 app.use("/api/contact", contactRoutes);
 app.use("/api/review", reviewRoutes);

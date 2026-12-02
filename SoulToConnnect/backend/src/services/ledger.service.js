@@ -25,17 +25,6 @@ const accountDescriptors = {
   gatewayClearing: (currency) => platformAccount("gateway-clearing", "Razorpay clearing", "asset", currency),
   serviceEscrow: (currency) => platformAccount("service-escrow", "Customer service funds held", "liability", currency),
   platformRevenue: (currency) => platformAccount("service-revenue", "SoulToConnect revenue", "revenue", currency),
-  customerWallet: (userId, currency) => {
-    const normalizedCurrency = normalizeCurrency(currency);
-    return {
-      key: `customer:${String(userId)}:wallet:${normalizedCurrency}`,
-      name: `Customer wallet ${String(userId).slice(-6)} (${normalizedCurrency})`,
-      category: "liability",
-      ownerType: "customer",
-      ownerId: userId,
-      currency: normalizedCurrency,
-    };
-  },
   providerPayable: (providerId, currency) => {
     const normalizedCurrency = normalizeCurrency(currency);
     return {

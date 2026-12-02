@@ -38,7 +38,9 @@ test('rescheduling requires a future paid confirmed booking', () => {
 
 test('video rooms only accept paid active online bookings', () => {
   assert.equal(isCallJoinable(booking()), true);
+  assert.equal(isCallJoinable(booking({ status: 'IN_PROGRESS' })), true);
   assert.equal(isCallJoinable(booking({ deliveryMode: 'in_person' })), false);
   assert.equal(isCallJoinable(booking({ status: 'CANCELLED' })), false);
+  assert.equal(isCallJoinable(booking({ status: 'COMPLETED' })), false);
   assert.equal(isCallJoinable(booking({ payment: { status: 'REFUNDED' } })), false);
 });

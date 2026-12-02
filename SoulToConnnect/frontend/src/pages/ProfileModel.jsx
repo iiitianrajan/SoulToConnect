@@ -8,13 +8,14 @@ import {
   CalendarClock,
   CheckCircle2,
   ChevronRight,
+  HandCoins,
+  Landmark,
   LogOut,
   Mail,
   Phone,
   ReceiptText,
   ShieldCheck,
   User,
-  WalletCards,
   X,
 } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext';
@@ -166,7 +167,7 @@ const ProfileModal = ({ isOpen, onClose }) => {
           path: '/admin/services',
         },
         {
-          icon: WalletCards,
+          icon: Landmark,
           title: 'Payment Management',
           description: 'Review finance, payouts, refunds, and ledger entries.',
           path: '/admin/finance',
@@ -187,7 +188,7 @@ const ProfileModal = ({ isOpen, onClose }) => {
           path: '/provider/deliveries',
         },
         {
-          icon: WalletCards,
+          icon: HandCoins,
           title: 'Earnings & Payouts',
           description: 'Track commission, available balance, and payouts.',
           path: '/provider/finance',

@@ -144,8 +144,8 @@ const Home = () => {
               Compare services, review approved providers, choose a real available slot and manage payment, delivery and support from one account.
             </p>
             <div className="flex flex-col gap-3 mt-7 sm:flex-row sm:flex-wrap">
-              <Link to="/services" className={primaryActionClass}>Explore services <ArrowRight size={16} /></Link>
-              <Link to="/pooja" className={secondaryActionClass}>Browse pujas</Link>
+              <Link to="/pooja" className={primaryActionClass}>Explore services <ArrowRight size={16} /></Link>
+              <Link to="/services" className={secondaryActionClass}>Browse pujas</Link>
             </div>
             <div className="mt-6 flex flex-col gap-3 text-sm font-semibold text-[var(--text-muted)] sm:flex-row sm:flex-wrap sm:gap-x-5">
               <span className="inline-flex items-center gap-2"><CheckCircle2 size={16} className="text-[var(--primary)]" /> Verified providers</span>

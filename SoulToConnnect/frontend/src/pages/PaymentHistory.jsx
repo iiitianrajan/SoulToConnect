@@ -17,7 +17,6 @@ import { financeRequest, formatFinanceDate, formatMoney } from '../services/fina
 
 const contextLabels = {
   catalog_hold: 'Booked service',
-  wallet_topup: 'Wallet top-up',
   standalone: 'Payment',
 };
 

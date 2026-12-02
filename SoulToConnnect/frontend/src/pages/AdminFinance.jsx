@@ -6,12 +6,12 @@ import {
   BookOpenCheck,
   CheckCircle2,
   CircleDollarSign,
+  CreditCard,
   Layers3,
   LoaderCircle,
   RefreshCw,
   RotateCcw,
   ShieldCheck,
-  WalletCards,
   X,
   XCircle,
 } from 'lucide-react';
@@ -173,7 +173,7 @@ const AdminFinance = () => {
     <>
       <section className="admin-finance-cards" style={{ display: 'grid', gridTemplateColumns: 'repeat(4,minmax(0,1fr))', gap: 13 }}>
         {[
-          { icon: WalletCards, label: 'Gateway captured', value: formatMoney(currencyMetrics.capturedMinor, currency), note: 'All successful payment contexts' },
+          { icon: CreditCard, label: 'Gateway captured', value: formatMoney(currencyMetrics.capturedMinor, currency), note: 'All successful payment contexts' },
           { icon: CircleDollarSign, label: 'Platform commission', value: formatMoney(currencyMetrics.commissionMinor, currency), note: 'From completed provider services' },
           { icon: BanknoteArrowUp, label: 'Provider payable', value: formatMoney((currencyMetrics.availableMinor || 0) + (currencyMetrics.pendingMinor || 0), currency), note: 'Available plus payout pending' },
           { icon: RotateCcw, label: 'Processed refunds', value: formatMoney(currencyMetrics.refundedMinor, currency), note: 'Returned through gateway' },
@@ -190,7 +190,7 @@ const AdminFinance = () => {
       <section className="admin-finance-overview-grid" style={{ display: 'grid', gridTemplateColumns: '1.25fr .75fr', gap: 15, marginTop: 15 }}>
         <div className="card" style={{ border: '1px solid var(--border-soft)' }}>
           <h2 style={{ color: 'var(--text-heading)', fontWeight: 850, fontSize: 18 }}>Money flow by payment type</h2>
-          <p style={{ color: 'var(--text-muted)', fontSize: 12, marginTop: 5 }}>Captured funds are recognized as revenue, wallet liability, or service escrow according to context.</p>
+          <p style={{ color: 'var(--text-muted)', fontSize: 12, marginTop: 5 }}>Captured funds are recognized as platform revenue or service escrow according to payment context.</p>
           <div style={{ display: 'grid', gap: 9, marginTop: 17 }}>
             {(overview?.payments || []).filter((item) => item._id.currency === currency).map((item) => (
               <div key={item._id.contextType} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 14, padding: '11px 13px', borderRadius: 13, background: 'var(--bg-soft)' }}>

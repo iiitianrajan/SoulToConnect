@@ -10,7 +10,7 @@ const paymentOrderSchema = new mongoose.Schema(
     gatewayPaymentId: { type: String, default: undefined, sparse: true, unique: true, index: true },
     contextType: {
       type: String,
-      enum: ["standalone", "catalog_hold", "wallet_topup"],
+      enum: ["standalone", "catalog_hold"],
       required: true,
     },
     holdId: { type: mongoose.Schema.Types.ObjectId, default: null, index: true },

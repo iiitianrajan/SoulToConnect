@@ -51,6 +51,7 @@ export const PaymentProvider = ({ children }) => {
           upi: true,
           card: true,
           netbanking: true,
+          // External gateway-supported wallets; no SoulToConnect cash balance is created.
           wallet: true,
         },
         handler: async (gatewayResponse) => {

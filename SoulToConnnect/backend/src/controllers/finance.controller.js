@@ -60,9 +60,7 @@ const getMyPaymentsController = async (req, res) => {
       serviceBooking: serviceByPayment.get(String(order._id)) || null,
     }));
     const paymentTitle = (payment) => payment.serviceBooking?.serviceId?.name
-      || (payment.contextType === "wallet_topup"
-        ? "Historic wallet top-up"
-        : "SoulToConnect payment");
+      || "SoulToConnect payment";
 
     const activity = [];
     for (const payment of payments) {
