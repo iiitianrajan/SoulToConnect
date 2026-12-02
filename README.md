@@ -1,190 +1,199 @@
 # SoulToConnect
 
-SoulToConnect is a full-stack pandit and astrology service platform. Customers can discover puja and astrology services, compare verified providers, reserve real availability, pay online, manage bookings, join eligible online sessions, and review completed services. Providers manage their offerings, availability, deliveries, earnings, and payout requests, while administrators oversee verification, catalog data, payments, refunds, payouts, and the financial ledger.
+SoulToConnect is a full-stack marketplace for booking puja and astrology services from verified pandits. It connects customers, pandits, and administrators through a payment-linked service workflow with real availability, protected bookings, service delivery, financial accounting, notifications, and booking-authorized video rooms.
 
-> This repository contains an actively developed minor-project application. Payment, email, storage, AI, SMS, and video features require the corresponding external services to be configured.
+## Live application
 
-## Table of contents
+| Service | URL |
+| --- | --- |
+| Frontend | [minorproject-frontend.onrender.com](https://minorproject-frontend.onrender.com) |
+| Backend API | [minorproject-backend.onrender.com](https://minorproject-backend.onrender.com) |
+| Health check | [minorproject-backend.onrender.com/health](https://minorproject-backend.onrender.com/health) |
 
-- [Key capabilities](#key-capabilities)
+> External integrations such as Razorpay, Gmail, Redis, Cloudinary, OpenRouter, Twilio, and production TURN relay require valid deployment credentials. Never commit those credentials to the repository.
+
+## Contents
+
+- [Product scope](#product-scope)
+- [Core workflow](#core-workflow)
 - [Architecture](#architecture)
 - [Technology stack](#technology-stack)
 - [Repository structure](#repository-structure)
-- [Core workflows](#core-workflows)
-- [Getting started](#getting-started)
-- [Environment configuration](#environment-configuration)
-- [Available scripts](#available-scripts)
+- [Local development](#local-development)
+- [Environment variables](#environment-variables)
+- [Scripts and testing](#scripts-and-testing)
 - [API overview](#api-overview)
-- [Testing](#testing)
-- [Deployment and operations](#deployment-and-operations)
-- [Security notes](#security-notes)
-- [Troubleshooting](#troubleshooting)
+- [Deployment](#deployment)
+- [Operational notes](#operational-notes)
 
-## Key capabilities
+## Product scope
 
-### Customer experience
+SoulToConnect has three application roles: customer, pandit, and administrator.
 
-- Email or phone authentication with JWT-protected account routes.
-- Public service catalog backed by database records.
-- Verified provider profiles, offerings, delivery modes, prices, and availability.
-- Temporary slot holds to prevent conflicting bookings during checkout.
-- Razorpay order creation, signature verification, and webhook processing.
-- Booking history, cancellation, rescheduling, service proofs, invoices, and reviews.
-- Payment history including charges and eligible refunds.
-- In-app and email notifications for important booking events.
-- Online booking rooms using Socket.IO and WebRTC.
-- Kundli, kundli matching, horoscope, astrology, and related tools.
+### Customer
 
-### Provider experience
+- Create an account and authenticate through protected JWT sessions.
+- Explore database-backed services and verified pandit offerings.
+- Compare prices, delivery modes, provider profiles, and availability.
+- Hold an available slot while completing checkout.
+- Pay through Razorpay and receive a confirmed booking only after verified payment.
+- Cancel or reschedule eligible bookings.
+- Track payment history, invoices, refunds, notifications, and service proof.
+- Join booking-authorized online sessions through Socket.IO and WebRTC.
+- Review an eligible completed service.
+- Use kundli, kundli matching, horoscope, blog, and contact-support features.
 
-- Provider application and administrative verification workflow.
-- Service offering management with price, currency, duration, and delivery modes.
-- Availability calendar management.
-- Booking execution, status changes, and proof uploads.
-- Earnings, commission, payout history, and payout requests.
+### Pandit
 
-### Administrative experience
+- Submit a provider application for administrative verification.
+- Maintain a public profile and optional public WhatsApp contact.
+- Create service offerings with duration, price, delivery mode, and currency.
+- Publish and manage availability slots.
+- View assigned bookings, start service delivery, upload proof, and complete work.
+- View gross earnings, platform commission, available balance, payout history, and payout requests.
 
-- Provider approval and rejection.
-- Service catalog administration.
-- Contact-request notifications and management.
-- Payment, ledger, refund, reconciliation, and payout views.
-- Role-protected routes and API endpoints.
+### Administrator
 
-### Platform services
+- Approve or reject pandit applications.
+- Create and manage the service catalog.
+- Publish and manage blog articles.
+- Receive contact-submission notifications; authenticated admin APIs support review and status updates.
+- Monitor payments, refunds, provider earnings, payouts, reconciliation, and ledger entries.
+- Access role-protected administration routes and APIs.
 
-- MongoDB persistence through Mongoose.
-- Redis-backed public-response caching.
-- BullMQ notification jobs with direct-delivery behavior when Redis is not configured.
-- Gmail OAuth delivery through Nodemailer.
-- Cloudinary media storage.
-- Optional Twilio SMS and WhatsApp notifications.
-- Double-entry accounting records for platform financial activity.
+## Core workflow
+
+```text
+Discover service
+      |
+Choose verified pandit offering
+      |
+Select delivery mode and available slot
+      |
+Create temporary slot hold
+      |
+Create Razorpay payment order
+      |
+Verify payment signature or signed webhook
+      |
+Confirm booking and record financial entries
+      |
+Pandit starts and completes the service
+      |
+Release pandit earnings and platform commission
+      |
+Customer reviews the completed booking
+```
+
+Important workflow rules:
+
+- A slot hold is temporary and is not a confirmed booking.
+- A service booking is confirmed only after successful payment verification.
+- Video rooms accept only the customer and verified pandit attached to a paid online booking in `CONFIRMED` or `IN_PROGRESS` state.
+- Service completion calculates commission and records provider earnings in integer minor units.
+- A pandit balance is an earnings and payout statement, not a transferable bank wallet.
+- Reviews are linked to eligible completed bookings.
 
 ## Architecture
 
 ```mermaid
 flowchart LR
     Customer[Customer]
-    Provider[Verified provider]
+    Pandit[Verified pandit]
     Admin[Administrator]
 
-    Customer --> Web[React + Vite frontend]
-    Provider --> Web
-    Admin --> Web
+    Customer --> UI[React + Vite frontend]
+    Pandit --> UI
+    Admin --> UI
 
-    Web -->|REST / JSON| API[Node.js + Express API]
-    Web <-->|Socket.IO / WebRTC signaling| Realtime[Socket.IO server]
-    Realtime --> API
+    UI -->|REST / JSON| API[Node.js + Express API]
+    UI <-->|Socket.IO signaling| Realtime[Socket.IO server]
+    UI <-->|WebRTC media| Peer[Other booking participant]
 
-    API --> Mongo[(MongoDB)]
+    API --> Mongo[(MongoDB Atlas)]
     API --> Redis[(Redis cache + BullMQ)]
     API --> Razorpay[Razorpay]
     Razorpay -->|Signed webhook| API
     API --> Cloudinary[Cloudinary]
+    API --> OpenRouter[OpenRouter]
 
     Redis --> Worker[Notification worker]
     Worker --> Gmail[Gmail OAuth]
-    API --> Twilio[Twilio, optional]
+    API --> Twilio[Twilio - optional]
 ```
 
-The backend currently starts the BullMQ notification worker in the API process. This is convenient for the present deployment. A larger production deployment can run the worker as a separate process or container using the same code and queue.
+The current deployment starts the BullMQ notification worker in the backend process. The WebRTC media stream is peer-to-peer when possible; Socket.IO is used for authenticated room membership and signaling.
 
 ## Technology stack
 
 | Layer | Technologies |
 | --- | --- |
-| Frontend | React 19, Vite 8, React Router, Tailwind CSS 4, Framer Motion, Zustand |
-| UI and media | Lucide React, React Three Fiber, Drei, Spline, Three.js |
-| Backend | Node.js, Express 5, Socket.IO |
+| Frontend | React 19, Vite 8, React Router 7, Tailwind CSS 4 |
+| UI | Lucide React, Framer Motion, React Toastify |
+| Backend | Node.js, Express 5, Socket.IO 4 |
 | Database | MongoDB, Mongoose |
 | Cache and jobs | Redis, ioredis, BullMQ |
 | Authentication | JWT, bcryptjs, role-based middleware |
-| Payments | Razorpay, signed payment verification, webhooks |
-| Accounting | Ledger accounts, balanced ledger entries, earnings, payouts, refunds |
+| Payments | Razorpay orders, signature verification, signed webhooks |
+| Finance | Double-entry ledger, refunds, earnings, commission, payouts |
 | Storage | Cloudinary, Multer |
 | Communication | Nodemailer with Gmail OAuth, optional Twilio |
-| Testing | Node.js test runner, API smoke tests, ESLint |
+| AI support | OpenRouter-powered Divine AI product assistant |
+| Realtime media | WebRTC with STUN/TURN ICE configuration |
+| Quality | ESLint, Node.js test runner, API smoke tests |
 
 ## Repository structure
 
 ```text
 MinorProject/
-├── README.md
-└── SoulToConnnect/
-    ├── frontend/
-    │   ├── src/
-    │   │   ├── components/       Shared UI and layout components
-    │   │   ├── contexts/         Authentication, payment, and socket state
-    │   │   ├── pages/            Customer, provider, and admin screens
-    │   │   └── App.jsx           Frontend routes and application providers
-    │   ├── .env.example
-    │   ├── package.json
-    │   └── vite.config.js
-    └── backend/
-        ├── src/
-        │   ├── config/           Database, Redis, Razorpay, Cloudinary, Socket.IO
-        │   ├── controllers/      Request and workflow controllers
-        │   ├── middleware/       Authentication, roles, caching, rate limits
-        │   ├── models/           MongoDB domain models
-        │   ├── routes/           Express API routes
-        │   ├── services/         Email, queue, ledger, payout, and notification logic
-        │   ├── utils/            Lifecycle, signatures, and notification helpers
-        │   └── workers/          BullMQ notification worker
-        ├── test/                 Unit and API smoke tests
-        ├── .env.example
-        ├── package.json
-        └── server.js             Backend entry point
+|-- README.md
+`-- SoulToConnnect/
+    |-- frontend/
+    |   |-- src/
+    |   |   |-- components/     Shared UI, layout, auth, and chat components
+    |   |   |-- contexts/       Authentication, payment, and socket state
+    |   |   |-- pages/          Public, customer, pandit, and admin pages
+    |   |   |-- routes/         React Router route configuration
+    |   |   `-- services/       Frontend API clients
+    |   |-- .env.example
+    |   |-- package.json
+    |   `-- vite.config.js
+    `-- backend/
+        |-- src/
+        |   |-- config/         Database, Redis, payment, media, and Socket.IO setup
+        |   |-- controllers/    Business workflow controllers
+        |   |-- middleware/     Authentication, roles, cache, and rate limiting
+        |   |-- models/         MongoDB domain models
+        |   |-- routes/         Express API routes
+        |   |-- services/       Email, finance, ledger, payout, and queue services
+        |   |-- utils/          Lifecycle, signature, and notification helpers
+        |   `-- workers/        BullMQ notification worker
+        |-- test/               Unit and API smoke tests
+        |-- .env.example
+        |-- package.json
+        `-- server.js           Backend entry point
 ```
 
-## Core workflows
+The directory name `SoulToConnnect` reflects the current repository structure and is intentionally used in the commands below.
 
-### Catalog service booking
-
-1. A customer selects an active service and verified provider offering.
-2. The customer selects a compatible future availability slot and delivery mode.
-3. The backend creates a temporary slot hold to prevent a conflicting checkout.
-4. The backend creates a payment order with a pending payment state.
-5. Razorpay completes the checkout and the backend verifies the signature or signed webhook.
-6. The captured payment confirms the booking and records the corresponding financial activity.
-7. The provider starts and completes the service, optionally uploading proof.
-8. Completion calculates platform commission and provider earnings.
-9. The customer may submit a review for an eligible completed service.
-
-### Cancellation and refund
-
-Cancellation eligibility is determined by booking state, actor, scheduled start, and the configured cutoff. Eligible captured payments create a refund record and are returned through the original payment flow. Refund states remain visible while the payment provider processes the reversal.
-
-### Provider settlement
-
-Provider earnings are accounting records, not a transferable bank wallet. Completed services release eligible earnings after commission. Providers can request payouts when their available balance satisfies the configured minimum; the payment provider or administrator handles the actual bank settlement.
-
-### Financial accounting
-
-Money is stored in integer minor units—for example, paise for INR—to avoid floating-point errors. Ledger transactions contain balanced debit and credit entries linked to payment, refund, commission, earning, or payout records.
-
-## Getting started
+## Local development
 
 ### Prerequisites
 
 - Node.js `^20.19.0` or `>=22.12.0`
 - npm
-- MongoDB Atlas or a local MongoDB replica set
-- Redis or a Redis Cloud database for caching and BullMQ jobs
-- External service credentials for the features you intend to test
+- MongoDB Atlas or another MongoDB replica set
+- Redis for caching and reliable BullMQ processing
+- Credentials for any external integrations you want to test
 
-MongoDB transactions used by financial and payout workflows require a replica set. A standalone local MongoDB server is insufficient for those transaction-dependent operations.
+MongoDB transaction-based finance operations require a replica set. MongoDB Atlas satisfies this requirement.
 
-### 1. Clone the repository
+### 1. Clone and install
 
 ```bash
 git clone https://github.com/iiitianrajan/MinorProject.git
 cd MinorProject/SoulToConnnect
-```
 
-### 2. Install dependencies
-
-```bash
 cd backend
 npm ci
 
@@ -192,7 +201,7 @@ cd ../frontend
 npm ci
 ```
 
-### 3. Create environment files
+### 2. Create environment files
 
 From `SoulToConnnect/`:
 
@@ -201,152 +210,152 @@ cp backend/.env.example backend/.env
 cp frontend/.env.example frontend/.env
 ```
 
-PowerShell equivalent:
+PowerShell:
 
 ```powershell
 Copy-Item backend/.env.example backend/.env
 Copy-Item frontend/.env.example frontend/.env
 ```
 
-Replace placeholder values in both files. Never commit `.env` files or real credentials.
+Replace every required placeholder. Do not commit either `.env` file.
 
-### 4. Start the backend
+### 3. Start the application
+
+From the repository root, open two terminals.
+
+Backend terminal:
 
 ```bash
-cd backend
+cd SoulToConnnect/backend
 npm run dev
 ```
 
-The default API address is `http://localhost:3000`. Verify it with:
-
-```text
-GET http://localhost:3000/health
-```
-
-Expected response:
-
-```json
-{ "status": "ok" }
-```
-
-### 5. Start the frontend
-
-In a second terminal:
+Frontend terminal:
 
 ```bash
 cd SoulToConnnect/frontend
 npm run dev
 ```
 
-The default frontend address is `http://localhost:5173`.
+Local addresses:
 
-## Environment configuration
+- Frontend: `http://localhost:5173`
+- Backend: `http://localhost:3000`
+- Health check: `http://localhost:3000/health`
 
-Use the committed example files as the source of truth:
+## Environment variables
+
+Use the committed examples as the source of truth:
 
 - [`SoulToConnnect/backend/.env.example`](SoulToConnnect/backend/.env.example)
 - [`SoulToConnnect/frontend/.env.example`](SoulToConnnect/frontend/.env.example)
 
-### Backend variables
+### Required backend configuration
 
-| Variable | Required | Purpose |
-| --- | --- | --- |
-| `PORT` | No | Express port; defaults to `3000` |
-| `NODE_ENV` | Recommended | Enables production proxy and operational behavior |
-| `FRONTEND_URL` | Yes | Allowed frontend origin and links used in emails |
-| `MONGO_URI` | Yes | MongoDB connection string; `MONGODB_URI` is also supported |
-| `JWT_SECRET_KEY` | Yes | JWT signing secret; `JWT_SECRET` is also supported |
-| `REDIS_URL` | Recommended | Redis connection for caching and BullMQ |
-| `NOTIFICATION_QUEUE_CONCURRENCY` | No | BullMQ worker concurrency |
-| `SLOT_HOLD_MINUTES` | No | Temporary catalog slot-hold duration |
-| `SERVICE_CANCELLATION_CUTOFF_HOURS` | No | Customer cancellation cutoff |
-| `DEFAULT_CURRENCY` | No | Platform default currency code |
-| `PLATFORM_COMMISSION_BPS` | No | Commission in basis points; `1500` means 15% |
-| `MIN_PAYOUT_MINOR` | No | Minimum payout request in currency minor units |
-| `RAZORPAY_KEY_ID` | For payments | Razorpay public identifier |
-| `RAZORPAY_KEY_SECRET` | For payments | Razorpay server secret |
-| `RAZORPAY_WEBHOOK_SECRET` | For webhooks | Validates raw Razorpay webhook payloads |
-| `CLOUD_NAME` | For uploads | Cloudinary cloud name |
-| `CLOUD_API_KEY` | For uploads | Cloudinary API key |
-| `CLOUD_API_SECRET` | For uploads | Cloudinary API secret |
-| `EMAIL_USER` | For email | Gmail sender account |
-| `CLIENT_ID` | For email | Google OAuth client ID |
-| `CLIENT_SECRET` | For email | Google OAuth client secret |
-| `REFRESH_TOKEN` | For email | Valid Gmail OAuth refresh token |
-| `EMAIL_DELIVERY_MODE` | No | `gmail`, `auto`, or `console` |
-| `EMAIL_FALLBACK_ON_ERROR` | No | Allows console fallback only in supported fallback mode |
-| `SUPPORT_EMAIL` | Recommended | Destination for contact requests |
-| `TWILIO_*` | Optional | SMS and WhatsApp delivery settings |
-| `OPENROUTER_API_KEY` | For Divine AI | OpenRouter credential used by the product-support agent |
-| `OPENROUTER_MODEL` | No | OpenRouter model override; defaults to `openai/gpt-4o-mini` |
-| `BASE_URL` | Recommended | Application base URL used by integrations |
+| Variable | Purpose |
+| --- | --- |
+| `NODE_ENV` | Runtime mode; use `production` on Render |
+| `FRONTEND_URL` | Exact allowed frontend origin and application URL used in email links |
+| `MONGO_URI` | MongoDB connection string; `MONGODB_URI` is also accepted |
+| `JWT_SECRET_KEY` | JWT signing secret; `JWT_SECRET` is also accepted |
+| `RAZORPAY_KEY_ID` | Razorpay account key ID |
+| `RAZORPAY_KEY_SECRET` | Razorpay server-side secret |
+| `RAZORPAY_WEBHOOK_SECRET` | Verifies signed Razorpay webhook payloads |
+| `CLOUD_NAME` | Cloudinary cloud name |
+| `CLOUD_API_KEY` | Cloudinary API key |
+| `CLOUD_API_SECRET` | Cloudinary API secret |
 
-For strict real email delivery, use:
+### Backend services and policy
 
-```env
-EMAIL_DELIVERY_MODE=gmail
-EMAIL_FALLBACK_ON_ERROR=false
-```
+| Variable | Purpose |
+| --- | --- |
+| `REDIS_URL` | Redis connection for cache and BullMQ jobs |
+| `NOTIFICATION_QUEUE_CONCURRENCY` | Notification worker concurrency |
+| `EMAIL_USER` | Gmail sender account |
+| `CLIENT_ID`, `CLIENT_SECRET`, `REFRESH_TOKEN` | Gmail OAuth credentials |
+| `SUPPORT_EMAIL` | Destination for contact notifications |
+| `EMAIL_DELIVERY_MODE` | `gmail`, `auto`, or `console` |
+| `EMAIL_FALLBACK_ON_ERROR` | Controls supported email fallback behavior |
+| `OPENROUTER_API_KEY` | Divine AI Agent provider credential |
+| `OPENROUTER_MODEL` | Optional OpenRouter model override |
+| `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN`, `TWILIO_FROM_NUMBER` | Optional SMS delivery |
+| `SLOT_HOLD_MINUTES` | Temporary checkout hold duration |
+| `SERVICE_CANCELLATION_CUTOFF_HOURS` | Customer cancellation cutoff |
+| `PLATFORM_COMMISSION_BPS` | Platform commission in basis points; `1500` means 15% |
+| `MIN_PAYOUT_MINOR` | Minimum payout request in currency minor units |
+| `DEFAULT_CURRENCY` | Default backend currency code |
 
-Verify Gmail authentication without sending an email:
+### Frontend configuration
 
-```bash
-cd SoulToConnnect/backend
-node -e "require('./src/services/email.service').verifyEmailTransport().then(console.log).catch(console.error)"
-```
+| Variable | Purpose |
+| --- | --- |
+| `VITE_API_URL` | Backend origin used by REST and Socket.IO |
+| `VITE_DEFAULT_CURRENCY` | Display currency used in pandit workspace views |
+| `VITE_RTC_ICE_SERVERS` | JSON array containing STUN/TURN ICE server definitions |
 
-### Frontend variables
+`VITE_*` values are embedded into the browser bundle during the frontend build. They must never contain private server credentials. For production TURN, prefer short-lived credentials issued by a trusted backend or TURN provider.
 
-| Variable | Required | Purpose |
-| --- | --- | --- |
-| `VITE_API_URL` | Yes | Backend origin, such as `http://localhost:3000` |
-| `VITE_DEFAULT_CURRENCY` | Recommended | Currency displayed by frontend payment views |
-| `VITE_RTC_ICE_SERVERS` | Production video | JSON array of STUN/TURN server definitions |
-
-`VITE_*` values are embedded during the frontend build. Set production values before running `npm run build`.
-
-## Available scripts
+## Scripts and testing
 
 ### Frontend
 
-Run from `SoulToConnnect/frontend`.
+Run from `SoulToConnnect/frontend`:
 
 | Command | Purpose |
 | --- | --- |
 | `npm run dev` | Start the Vite development server |
-| `npm run build` | Create the production frontend build |
+| `npm run build` | Create the production bundle in `dist/` |
 | `npm run preview` | Preview the production build locally |
-| `npm run lint` | Run ESLint across the frontend |
+| `npm run lint` | Run ESLint |
 
 ### Backend
 
-Run from `SoulToConnnect/backend`.
+Run from `SoulToConnnect/backend`:
 
 | Command | Purpose |
 | --- | --- |
 | `npm run dev` | Start the API with Nodemon |
 | `npm start` | Start the API with Node.js |
 | `npm test` | Run booking-lifecycle and financial-accounting tests |
-| `npm run test:api` | Run smoke tests against a running backend |
+| `npm run test:api` | Test a running backend's health and public APIs |
+
+Complete local validation:
+
+```bash
+cd SoulToConnnect/backend
+npm test
+
+cd ../frontend
+npm run lint
+npm run build
+```
+
+Test the deployed public API:
+
+```powershell
+cd SoulToConnnect/backend
+$env:TEST_BASE_URL="https://minorproject-backend.onrender.com"
+npm run test:api
+```
 
 ## API overview
 
-| Base path | Responsibility | Typical access |
-| --- | --- | --- |
-| `/api/auth` | Signup, login, current user, user administration | Public/authenticated/admin |
-| `/api/services` | Service catalog and service-provider discovery | Public/admin |
-| `/api/providers` | Provider applications, profiles, offerings, availability, verification | Public/provider/admin |
-| `/api/bookings` | Slot holds, catalog bookings, lifecycle actions, proofs | Authenticated/provider |
-| `/api/payment` | Razorpay orders, payment verification, signed webhook | Authenticated/provider callback |
-| `/api/finance` | Payment history, invoices, earnings, payouts, ledger, refunds | Authenticated/provider/admin |
-| `/api/notifications` | User notifications and read state | Authenticated |
-| `/api/review` | Service and provider reviews | Public/authenticated |
-| `/api/contact` | Contact submissions and administrative follow-up | Public/admin |
-| `/api/kundli` | Location search, kundli charts, matching | Public or route-specific |
-| `/api/horoscope` | Horoscope results | Authenticated |
-| `/api/blog` | Published blog posts and admin-managed article CRUD | Public/admin |
-| `/api/ai` | Rate-limited Divine AI product-support chat | Public |
-| `/api/public` | Cached public homepage summaries | Public |
+| Base path | Responsibility |
+| --- | --- |
+| `/api/auth` | Signup, login, current account, and user administration |
+| `/api/services` | Service catalog and verified pandit discovery |
+| `/api/providers` | Pandit applications, profiles, offerings, availability, and verification |
+| `/api/bookings` | Slot holds and service-booking lifecycle |
+| `/api/payment` | Razorpay order creation, verification, and signed webhook |
+| `/api/finance` | Customer payments, invoices, provider earnings, payouts, refunds, and ledger |
+| `/api/notifications` | Account notifications and read state |
+| `/api/review` | Booking-linked service reviews |
+| `/api/contact` | Contact submissions and admin management |
+| `/api/blog` | Published articles and admin CRUD |
+| `/api/kundli` | Location search, kundli charts, and matching |
+| `/api/horoscope` | Authenticated horoscope results |
+| `/api/ai` | Rate-limited Divine AI product-support chat |
+| `/api/public` | Cached public summary data |
 
 Protected requests use:
 
@@ -354,132 +363,101 @@ Protected requests use:
 Authorization: Bearer <jwt>
 ```
 
-The Razorpay webhook is registered before the global JSON parser so signature verification can use the untouched request body:
+The Razorpay webhook endpoint is:
 
 ```text
 POST /api/payment/webhook
 ```
 
-## Testing
+It is registered before the global JSON parser so the signature can be verified against the untouched request body.
 
-### Backend unit tests
+## Deployment
 
-```bash
-cd SoulToConnnect/backend
-npm test
+Both current deployments run on Render.
+
+### Frontend service
+
+```text
+Root directory: SoulToConnnect/frontend
+Build command: npm ci && npm run build
+Publish directory: dist
 ```
 
-The current unit suite covers booking cancellation and rescheduling rules, video-room eligibility, commission calculations, balanced ledger entries, and rejection of unsafe accounting input.
+Production frontend environment:
 
-### Backend API smoke tests
-
-Start the backend first, then run:
-
-```bash
-cd SoulToConnnect/backend
-npm run test:api
+```env
+VITE_API_URL=https://minorproject-backend.onrender.com
+VITE_DEFAULT_CURRENCY=INR
 ```
 
-Use `TEST_BASE_URL` when testing a non-default backend:
+Configure an SPA rewrite so client-side routes resolve to `index.html`.
 
-```bash
-TEST_BASE_URL=https://your-api.example.com npm run test:api
+### Backend web service
+
+```text
+Root directory: SoulToConnnect/backend
+Build command: npm ci
+Start command: npm start
+Health check path: /health
 ```
 
-### Frontend validation
+Required production origin configuration:
 
-```bash
-cd SoulToConnnect/frontend
-npm run lint
-npm run build
+```env
+NODE_ENV=production
+FRONTEND_URL=https://minorproject-frontend.onrender.com
 ```
 
-## Deployment and operations
+Configure the Razorpay webhook URL as:
 
-### Frontend
+```text
+https://minorproject-backend.onrender.com/api/payment/webhook
+```
 
-- Build command: `npm ci && npm run build`
-- Output directory: `dist`
-- Configure SPA fallback so unknown server paths return `index.html`; React Router renders the application 404 page for unmatched client routes.
-- Set `VITE_API_URL` and other `VITE_*` variables before the build.
+After changing a frontend `VITE_*` variable, trigger a new frontend build. After changing a backend variable, restart or redeploy the backend service.
 
-### Backend
+## Operational notes
 
-- Install command: `npm ci`
-- Start command: `npm start`
-- Health check: `GET /health`
-- Configure `FRONTEND_URL` to match the deployed frontend exactly.
-- Configure the Razorpay webhook URL as `https://<api-host>/api/payment/webhook`.
-- Keep MongoDB, Redis, payment, storage, and email credentials in the deployment secret manager.
+### Payments and accounting
+
+- Store monetary values as integer minor units, such as paise for INR.
+- Keep Razorpay key mode, order mode, and webhook secret consistent.
+- Never confirm a booking from frontend state alone.
+- Ledger transactions must remain balanced across their debit and credit entries.
 
 ### Redis and BullMQ
 
-- Use a TLS Redis URL when required by the provider.
-- BullMQ recommends a `noeviction` Redis policy. A volatile eviction policy can remove queue data.
-- The application can deliver notification work directly when Redis is omitted, but Redis is recommended for retries, backoff, observability, and reliable background processing.
+- Prefer a TLS `rediss://` URL when required by the provider.
+- BullMQ should use a Redis database with a `noeviction` policy.
+- When Redis is unavailable, the application can attempt direct notification delivery, but queue retries and durability are reduced.
 
-### MongoDB
+### Email
 
-- Use MongoDB Atlas or another replica-set deployment for financial transactions.
-- Add the deployment host to the database network access list.
-- Do not place database credentials in source control or frontend variables.
+- Production Gmail delivery requires a valid OAuth refresh token tied to the configured client.
+- `invalid_grant` means the token is expired, revoked, or associated with different OAuth credentials.
+- Use `EMAIL_DELIVERY_MODE=console` only for local development when real delivery is intentionally disabled.
 
 ### Video calls
 
-The configured STUN server may work on permissive networks. Production WebRTC requires a TURN service for users behind restrictive NATs and firewalls. Supply it through `VITE_RTC_ICE_SERVERS`.
+- Socket.IO authenticates participants and relays WebRTC signaling through the backend.
+- Camera and microphone access require HTTPS in production and explicit browser permission.
+- A STUN-only configuration may fail on restrictive corporate, mobile, or symmetric-NAT networks.
+- Configure a TURN relay for reliable production calls.
+- The current in-memory Socket.IO room adapter is appropriate for one backend instance. Horizontal scaling requires a shared Socket.IO adapter and compatible session routing.
 
-### Docker
+### Security
 
-The application is suitable for containerization, but Dockerfiles and a Compose file are not currently included. A future container setup should build the Vite frontend with a multi-stage image, run the API and worker as separate services, and continue using managed MongoDB and Redis or explicitly configured local equivalents.
-
-## Security notes
-
-- Never commit `.env`, OAuth refresh tokens, API keys, JWT secrets, or payment credentials.
-- Rotate any credential that has appeared in logs, screenshots, commits, or chat messages.
-- Use a long random JWT secret in every deployed environment.
-- Keep Gmail delivery in strict mode in production so authentication failures are visible.
-- Validate Razorpay signatures and webhooks server-side; never trust frontend payment state alone.
-- Restrict Cloudinary upload types and sizes according to production requirements.
-- Keep CORS origins explicit through `FRONTEND_URL`.
-- Place the backend behind HTTPS in production.
-- Configure a TURN service with short-lived credentials for production video where possible.
-
-## Troubleshooting
-
-### Backend cannot connect to MongoDB
-
-- Confirm `MONGO_URI` or `MONGODB_URI` is present.
-- Check DNS and the MongoDB Atlas network access list.
-- Confirm the database user and password are valid.
-- Use a replica set for transaction-dependent finance operations.
-
-### Redis reports `ENOTFOUND`
-
-- Copy the host exactly from the Redis provider dashboard.
-- Use the provider's complete `redis://` or `rediss://` URL.
-- Confirm DNS and outbound network access from the deployment environment.
-
-### BullMQ warns about the eviction policy
-
-Change the Redis database policy to `noeviction`. Queue correctness should not depend on keys surviving an eviction policy intended for disposable cache data.
-
-### Gmail reports `invalid_grant`
-
-The OAuth refresh token is expired, revoked, associated with a different OAuth client, or otherwise invalid. Generate a new offline-access refresh token for the configured client, update `REFRESH_TOKEN`, and restart the backend. Docker or redeployment alone will not repair an invalid token.
-
-### Browser requests are blocked by CORS
-
-- Set `FRONTEND_URL` to the exact frontend origin without a trailing path.
-- Restart the backend after changing environment variables.
-- Confirm `VITE_API_URL` points to the deployed backend.
-
-### Payments remain pending
-
-- Confirm the Razorpay key pair belongs to the same mode and account.
-- Verify `RAZORPAY_WEBHOOK_SECRET` matches the configured webhook.
-- Check that the webhook reaches `/api/payment/webhook` without a proxy altering the raw body.
-- Review backend logs and payment-order status before retrying a customer action.
+- Never commit `.env`, database URLs, JWT secrets, payment keys, OAuth tokens, or API credentials.
+- Rotate any secret that appears in logs, screenshots, commits, or chat messages.
+- Keep `FRONTEND_URL` restricted to the exact deployed frontend origin.
+- Keep authorization and ownership checks on every customer, pandit, admin, finance, and video-room action.
+- Validate uploads, payment signatures, webhook signatures, and all server-side state transitions.
 
 ---
 
-For implementation details, start with [`SoulToConnnect/frontend/src/App.jsx`](SoulToConnnect/frontend/src/App.jsx), [`SoulToConnnect/backend/src/app.js`](SoulToConnnect/backend/src/app.js), and [`SoulToConnnect/backend/server.js`](SoulToConnnect/backend/server.js).
+Start code exploration with:
+
+- [`SoulToConnnect/frontend/src/App.jsx`](SoulToConnnect/frontend/src/App.jsx)
+- [`SoulToConnnect/frontend/src/routes/AppRoutes.jsx`](SoulToConnnect/frontend/src/routes/AppRoutes.jsx)
+- [`SoulToConnnect/backend/src/app.js`](SoulToConnnect/backend/src/app.js)
+- [`SoulToConnnect/backend/server.js`](SoulToConnnect/backend/server.js)
