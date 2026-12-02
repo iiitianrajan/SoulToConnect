@@ -31,13 +31,16 @@ test('public blog returns database-backed published posts', async () => {
   assert.equal(typeof body.pagination, 'object');
 });
 
-test('only public provider and astrologer lists are reachable', async () => {
-  const [providers, astrologers] = await Promise.all([
-    getJson('/api/providers'),
-    getJson('/api/astrologer'),
-  ]);
-  assert.equal(providers.response.status, 200);
-  assert.ok(Array.isArray(providers.body.providers));
-  assert.equal(astrologers.response.status, 200);
-  assert.ok(Array.isArray(astrologers.body));
+test('the verified pandit provider list is publicly reachable', async () => {
+  const { response, body } = await getJson('/api/providers');
+  assert.equal(response.status, 200);
+  assert.ok(Array.isArray(body.providers));
+  assert.ok(body.providers.every((provider) => provider.type === 'pandit'));
+
+  if (body.providers.length > 0) {
+    const details = await getJson(`/api/providers/${encodeURIComponent(body.providers[0]._id)}`);
+    assert.equal(details.response.status, 200);
+    assert.equal(details.body.provider.type, 'pandit');
+    assert.ok(Array.isArray(details.body.provider.offerings));
+  }
 });

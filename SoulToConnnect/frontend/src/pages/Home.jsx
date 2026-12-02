@@ -15,7 +15,6 @@ import {
   ReceiptText,
   Search,
   ShieldCheck,
-  Sparkles,
   Star,
   UserRoundCheck,
   Users,
@@ -25,12 +24,6 @@ import FaqSection from './FaqSection';
 import Testimonials from './TestimonialCard';
 import ServicesSection from './ServicesSection';
 import panditImage from '../assets/frontPandit.jpg';
-import faceReadingImage from '../assets/images/face-reading.jpg';
-import numerologyImage from '../assets/images/numerology.jpg';
-import palmistryImage from '../assets/images/palmistry.jpg';
-import tarotImage from '../assets/images/tarot-reading.jpg';
-import vastuImage from '../assets/images/vastu-shastra.jpg';
-import vedicImage from '../assets/images/vedic-astrology.jpg';
 
 const API_URL = String(import.meta.env.VITE_API_URL || '').replace(/\/+$/, '');
 const containerClass = 'mx-auto w-full max-w-[1180px] px-4 sm:px-6 lg:px-8';
@@ -40,7 +33,7 @@ const iconBoxClass = 'grid size-11 shrink-0 place-items-center rounded-xl border
 const quickActions = [
   { to: '/services', icon: Search, title: 'Explore services', description: 'Compare real offerings from verified providers.' },
   { to: '/pooja', icon: CalendarDays, title: 'Book a puja', description: 'Find available puja services and suitable slots.' },
-  { to: '/astrologerList', icon: Users, title: 'Browse experts', description: 'Review experience, specialties and ratings.' },
+  { to: '/profile/service-bookings', icon: CalendarCheck2, title: 'Manage bookings', description: 'Track paid services, delivery, proofs and reviews.' },
 ];
 
 const bookingSteps = [
@@ -50,20 +43,10 @@ const bookingSteps = [
   { icon: CheckCircle2, number: '04', title: 'Track delivery', description: 'Follow confirmation, service progress, proof and completion.' },
 ];
 
-const expertCategories = [
-  { slug: 'vedic-astrology', name: 'Vedic Astrology', specialty: 'Vedic Astrology', image: vedicImage },
-  { slug: 'tarot-reading', name: 'Tarot Reading', specialty: 'Tarot', image: tarotImage },
-  { slug: 'numerology', name: 'Numerology', specialty: 'Numerology', image: numerologyImage },
-  { slug: 'vastu-shastra', name: 'Vastu Shastra', specialty: 'Vastu', image: vastuImage },
-  { slug: 'palmistry', name: 'Palmistry', specialty: 'Palmistry', image: palmistryImage },
-  { slug: 'face-reading', name: 'Face Reading', specialty: 'Face Reading', image: faceReadingImage },
-];
-
 const tools = [
   { to: '/kundli', icon: Orbit, title: 'Janam Kundli', description: 'Generate a chart from birth details.' },
   { to: '/kundli-matching', icon: Heart, title: 'Kundli Matching', description: 'Compare two charts using Ashtakoota scoring.' },
   { to: '/horoscopepage', icon: CalendarDays, title: 'Daily Horoscope', description: 'Read sign-based daily interpretations.' },
-  { to: '/love-calculator', icon: Sparkles, title: 'Love Calculator', description: 'Try a light-hearted name compatibility tool.' },
 ];
 
 const trustFeatures = [
@@ -108,7 +91,7 @@ const SectionHeading = ({ eyebrow, title, description, action }) => (
 );
 
 const Home = () => {
-  const [publicData, setPublicData] = useState({ stats: {}, categoryCounts: {}, recentReviews: [] });
+  const [publicData, setPublicData] = useState({ stats: {}, recentReviews: [] });
   const [summaryLoading, setSummaryLoading] = useState(true);
   const [summaryError, setSummaryError] = useState('');
 
@@ -122,7 +105,6 @@ const Home = () => {
         if (!response.ok) throw new Error(data.message || 'Unable to load platform statistics');
         setPublicData({
           stats: data.stats || {},
-          categoryCounts: data.categoryCounts || {},
           recentReviews: data.recentReviews || [],
         });
       } catch (error) {
@@ -241,37 +223,10 @@ const Home = () => {
 
       <ServicesSection />
 
-      <section className="py-16 md:py-24">
-        <div className={containerClass}>
-          <Reveal>
-            <SectionHeading
-              eyebrow="Expertise"
-              title="Browse experts by specialty"
-              description="Category totals come from currently verified expert profiles."
-              action={<Link to="/astrologerList" className={`inline-flex items-center gap-1 text-sm font-extrabold text-[var(--primary)] ${focusRingClass}`}>View all experts <ArrowRight size={14} /></Link>}
-            />
-          </Reveal>
-          <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-            {expertCategories.map((category, index) => (
-              <Reveal key={category.slug} delay={index * 0.03}>
-                <Link to={`/category/${category.slug}`} className={`group grid grid-cols-[96px_minmax(0,1fr)] items-center overflow-hidden rounded-2xl border border-[var(--border-soft)] bg-[var(--bg-elevated)] transition hover:-translate-y-0.5 hover:border-[var(--accent-border)] motion-reduce:transform-none motion-reduce:transition-none ${focusRingClass}`}>
-                  <img src={category.image} alt="" loading="lazy" className="h-24 w-24 object-cover transition duration-300 group-hover:scale-[1.03] motion-reduce:transform-none motion-reduce:transition-none" />
-                  <div className="p-4">
-                    <h3 className="text-base font-extrabold text-[var(--text-heading)]">{category.name}</h3>
-                    <p className="mt-1 text-sm text-[var(--text-muted)]">{summaryLoading ? 'Checking availability…' : `${formatCount(publicData.categoryCounts?.[category.specialty])} verified ${Number(publicData.categoryCounts?.[category.specialty] || 0) === 1 ? 'expert' : 'experts'}`}</p>
-                  </div>
-                </Link>
-              </Reveal>
-            ))}
-          </div>
-        </div>
-      </section>
-
       <section className="border-y border-[var(--border-soft)] bg-[var(--bg-soft)] py-16 md:py-24">
         <div className={`${containerClass} grid items-start gap-10 lg:grid-cols-[minmax(260px,0.75fr)_minmax(0,1.25fr)] lg:gap-16`}>
           <Reveal>
             <SectionHeading eyebrow="Self-service tools" title="Explore astrology tools" description="Generate informational results from the details you provide. These tools do not replace professional advice." />
-            <Link to="/astrology-guide" className={`inline-flex items-center gap-1 text-sm font-extrabold text-[var(--primary)] ${focusRingClass}`}>Read the astrology guide <ArrowRight size={14} /></Link>
           </Reveal>
           <div className="grid gap-4 md:grid-cols-2">
             {tools.map((tool, index) => (

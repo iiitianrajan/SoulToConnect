@@ -3,12 +3,10 @@ import { Navigate } from 'react-router-dom';
 import { toast } from 'react-toastify';
 import { useAuth } from './AuthContext';
 
-const PROVIDER_ROLES = ['pandit', 'astrologer', 'provider'];
-
 const ProviderRoute = ({ children }) => {
   const { currentUser } = useAuth();
   const isVerifiedProvider =
-    PROVIDER_ROLES.includes(currentUser?.role) &&
+    currentUser?.role === 'pandit' &&
     currentUser?.providerVerificationStatus === 'approved';
 
   useEffect(() => {

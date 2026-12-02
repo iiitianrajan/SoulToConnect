@@ -23,6 +23,7 @@ router.get("/me",authMiddleware.authMiddleware,providerController.getMyProviderC
 
 // Update own provider profile — Authenticated user
 router.patch("/me",authMiddleware.authMiddleware,providerController.updateMyProviderController);
+router.patch("/me/contact",authMiddleware.authMiddleware,providerController.updateMyPublicContactController);
 
 // Provider-owned service offerings
 router.get(

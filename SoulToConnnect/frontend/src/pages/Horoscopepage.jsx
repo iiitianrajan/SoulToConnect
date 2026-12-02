@@ -293,13 +293,10 @@ export default function HoroscopePage() {
                 <section className="rounded-3xl p-6 text-white" style={{ background: 'var(--gradient-primary)' }}>
                   <h2 className="text-lg font-bold">Want personalized guidance?</h2>
                   <p className="mt-2 text-sm leading-6" style={{ color: 'rgba(255,255,255,0.82)' }}>
-                    Browse approved astrologers or book an available astrology service.
+                    Compare verified provider offerings and book an available astrology service.
                   </p>
                   <div className="mt-5 grid gap-2">
-                    <Link to="/astrologerList" className="flex items-center justify-between rounded-full bg-white px-4 py-2.5 text-sm font-bold" style={{ color: 'var(--primary)', textDecoration: 'none' }}>
-                      View astrologers <ArrowRight size={15} />
-                    </Link>
-                    <Link to="/services" className="flex items-center justify-between rounded-full px-4 py-2.5 text-sm font-bold text-white" style={{ border: '1px solid rgba(255,255,255,0.4)', textDecoration: 'none' }}>
+                    <Link to="/services" className="flex items-center justify-between rounded-full bg-white px-4 py-2.5 text-sm font-bold" style={{ color: 'var(--primary)', textDecoration: 'none' }}>
                       Browse services <ArrowRight size={15} />
                     </Link>
                   </div>

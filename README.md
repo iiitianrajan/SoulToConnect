@@ -277,7 +277,8 @@ Use the committed example files as the source of truth:
 | `EMAIL_FALLBACK_ON_ERROR` | No | Allows console fallback only in supported fallback mode |
 | `SUPPORT_EMAIL` | Recommended | Destination for contact requests |
 | `TWILIO_*` | Optional | SMS and WhatsApp delivery settings |
-| `OPENROUTER_API_KEY` | For AI chat | AI provider credential |
+| `OPENROUTER_API_KEY` | For Divine AI | OpenRouter credential used by the product-support agent |
+| `OPENROUTER_MODEL` | No | OpenRouter model override; defaults to `openai/gpt-4o-mini` |
 | `BASE_URL` | Recommended | Application base URL used by integrations |
 
 For strict real email delivery, use:
@@ -341,12 +342,10 @@ Run from `SoulToConnnect/backend`.
 | `/api/notifications` | User notifications and read state | Authenticated |
 | `/api/review` | Service and provider reviews | Public/authenticated |
 | `/api/contact` | Contact submissions and administrative follow-up | Public/admin |
-| `/api/puja` | Legacy puja catalog management | Public/authorized manager |
-| `/api/astrologer` | Astrologer profiles | Public/authenticated |
 | `/api/kundli` | Location search, kundli charts, matching | Public or route-specific |
 | `/api/horoscope` | Horoscope results | Authenticated |
 | `/api/blog` | Published blog posts and admin-managed article CRUD | Public/admin |
-| `/api/ai` | AI chat integration | Route-specific |
+| `/api/ai` | Rate-limited Divine AI product-support chat | Public |
 | `/api/public` | Cached public homepage summaries | Public |
 
 Protected requests use:

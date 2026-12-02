@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import { ArrowLeft, BadgeCheck, CalendarClock, Clock3, Globe2, MapPin } from 'lucide-react';
+import { ArrowLeft, BadgeCheck, CalendarClock, Clock3, Globe2, MapPin, MessageCircle, UserRound } from 'lucide-react';
 import { toast } from 'react-toastify';
 import { useAuth } from '../contexts/AuthContext';
 import { usePayment } from '../contexts/PaymentContext';
@@ -10,6 +10,15 @@ const formatMoney = (amountMinor, currency = 'INR') => new Intl.NumberFormat(
   navigator.language || 'en-IN',
   { style: 'currency', currency },
 ).format(Number(amountMinor || 0) / 100);
+
+const buildWhatsAppUrl = (number, providerName, serviceName) => {
+  const digits = String(number || '').replace(/\D/g, '');
+  if (!digits) return '';
+  const message = encodeURIComponent(
+    `Hello ${providerName}, I found your ${serviceName} offering on SoulToConnect and would like to ask about the service.`,
+  );
+  return `https://wa.me/${digits}?text=${message}`;
+};
 
 const CatalogServiceDetail = () => {
   const { id } = useParams();
@@ -263,6 +272,10 @@ const CatalogServiceDetail = () => {
             {offerings.map((offering) => {
               const provider = offering.providerId;
               const slots = (availability[provider._id] || []).slice(0, 3);
+              const providerName = provider.fullName || provider.userId?.name || 'Provider';
+              const whatsappUrl = provider.publicContact?.whatsappEnabled
+                ? buildWhatsAppUrl(provider.publicContact.whatsappNumber, providerName, service.name)
+                : '';
               return (
                 <article key={offering._id} className="card" style={{ padding: 20 }}>
                   <div className="catalog-provider-row" style={{ display: 'grid', gridTemplateColumns: '68px minmax(0,1fr) auto', gap: 16, alignItems: 'start' }}>
@@ -271,7 +284,7 @@ const CatalogServiceDetail = () => {
                     </div>
                     <div>
                       <div style={{ display: 'flex', alignItems: 'center', gap: 7, flexWrap: 'wrap' }}>
-                        <h3 style={{ color: 'var(--text-heading)', fontSize: 17, fontWeight: 820 }}>{provider.fullName || provider.userId?.name}</h3>
+                        <h3 style={{ color: 'var(--text-heading)', fontSize: 17, fontWeight: 820 }}>{providerName}</h3>
                         <BadgeCheck size={16} color="#15803d" />
                       </div>
                       <p style={{ color: 'var(--text-muted)', fontSize: 12, marginTop: 4 }}>{provider.experience} years · {(provider.languages || []).join(', ')}</p>
@@ -297,7 +310,37 @@ const CatalogServiceDetail = () => {
                     </div>
                   </div>
 
-                  <div style={{ borderTop: '1px solid var(--border-soft)', marginTop: 16, paddingTop: 14 }}>
+                  <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', borderTop: '1px solid var(--border-soft)', marginTop: 16, paddingTop: 14 }}>
+                    <Link
+                      to={`/provider/${provider._id}`}
+                      style={providerActionStyle}
+                      aria-label={`View ${providerName}'s profile`}
+                    >
+                      <UserRound size={15} /> View profile
+                    </Link>
+                    {whatsappUrl ? (
+                      <a
+                        href={whatsappUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        style={{ ...providerActionStyle, borderColor: '#86cba3', color: '#166534', background: '#f0fdf4' }}
+                        aria-label={`Contact ${providerName} on WhatsApp`}
+                      >
+                        <MessageCircle size={15} /> Contact on WhatsApp
+                      </a>
+                    ) : (
+                      <button
+                        type="button"
+                        disabled
+                        title="This provider has not published a WhatsApp number"
+                        style={{ ...providerActionStyle, cursor: 'not-allowed', opacity: 0.55 }}
+                      >
+                        <MessageCircle size={15} /> WhatsApp unavailable
+                      </button>
+                    )}
+                  </div>
+
+                  <div style={{ marginTop: 16 }}>
                     <div style={{ display: 'flex', alignItems: 'center', gap: 7, color: 'var(--text-heading)', fontSize: 12, fontWeight: 800 }}><CalendarClock size={14} /> Next availability</div>
                     {slots.length ? (
                       <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginTop: 9 }}>
@@ -330,5 +373,6 @@ const formatSlot = (slot) => new Date(slot.startAt).toLocaleString([], { day: 'n
 const centerStyle = { minHeight: '70vh', display: 'grid', placeItems: 'center', color: 'var(--text-muted)', background: 'var(--bg)' };
 const chipStyle = { display: 'inline-flex', gap: 5, alignItems: 'center', background: 'var(--bg-soft)', color: 'var(--text-muted)', borderRadius: 999, padding: '5px 9px', fontSize: 11, fontWeight: 700 };
 const slotStyle = { background: 'var(--accent-bg)', color: 'var(--primary)', border: '1px solid var(--accent-border)', borderRadius: 9, padding: '6px 9px', fontSize: 11, fontWeight: 700 };
+const providerActionStyle = { display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: 7, border: '1px solid var(--accent-border)', background: 'var(--accent-bg)', color: 'var(--primary)', borderRadius: 10, padding: '9px 13px', fontSize: 12, fontWeight: 800, textDecoration: 'none' };
 
 export default CatalogServiceDetail;

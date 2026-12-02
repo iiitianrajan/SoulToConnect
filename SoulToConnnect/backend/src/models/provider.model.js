@@ -12,7 +12,8 @@ const providerProfileSchema = new mongoose.Schema(
 
     type: {
       type: String,
-      enum: ["pandit", "astrologer", "both"],
+      enum: ["pandit"],
+      default: "pandit",
       required: true,
     },
 
@@ -58,15 +59,20 @@ const providerProfileSchema = new mongoose.Schema(
       default: [],
     },
 
-    pricePerMinute: {
-      type: Number,
-      min: 1,
-    },
-
-    availability: {
-      type: String,
-      enum: ["full-time", "part-time", "weekends"],
-      default: "part-time",
+    publicContact: {
+      whatsappEnabled: {
+        type: Boolean,
+        default: false,
+      },
+      whatsappNumber: {
+        type: String,
+        trim: true,
+        default: "",
+        validate: {
+          validator: (value) => !value || /^\+[1-9]\d{7,14}$/.test(value),
+          message: "WhatsApp number must use international format",
+        },
+      },
     },
 
     ratingAverage: {

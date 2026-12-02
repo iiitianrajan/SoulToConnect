@@ -1,77 +1,78 @@
 .soul-toast-container {
-  --toastify-font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
-  --toastify-icon-color-success: #2e7d32;
-  --toastify-icon-color-error: #ba1a1a;
-  --toastify-icon-color-warning: #a53d00;
+  --toastify-font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --toastify-icon-color-success: #2f7d4a;
+  --toastify-icon-color-error: #b42318;
+  --toastify-icon-color-warning: #a15c00;
   --toastify-icon-color-info: var(--primary, #a53d00);
-  width: min(520px, calc(100vw - 24px));
+  width: min(480px, calc(100vw - 32px));
   padding: 0;
 }
 
 .soul-toast {
   --toast-accent: var(--primary, #a53d00);
-  --toast-icon-bg: var(--bg-soft, #f4f3f1);
+  --toast-icon-background: #fff3eb;
   position: relative;
-  min-height: 48px;
-  max-height: 48px;
-  margin-bottom: 10px;
-  padding: 7px 10px 7px 14px;
+  isolation: isolate;
   display: flex;
-  flex-direction: row;
+  min-height: 54px;
+  max-height: 54px;
+  margin-bottom: 10px;
+  padding: 0 10px 0 13px;
   align-items: center;
   overflow: hidden;
-  color: var(--text, #1a1c1a);
-  background: var(--bg-elevated, #ffffff);
   border: 1px solid var(--border-soft, rgba(227, 191, 177, 0.15));
-  border-radius: 14px;
+  border-radius: 13px;
+  background: var(--bg-elevated, #ffffff);
   box-shadow:
-    var(--shadow-md, 0 20px 60px rgba(26, 28, 26, 0.05)),
-    0 8px 24px rgba(68, 17, 17, 0.06);
-  backdrop-filter: blur(18px) saturate(140%);
-  -webkit-backdrop-filter: blur(18px) saturate(140%);
-  font-size: 13.5px;
+    0 16px 38px rgba(67, 32, 22, 0.1),
+    0 3px 10px rgba(67, 32, 22, 0.05);
+  color: var(--text, #1a1c1a);
+  font-size: 14px;
   font-weight: 600;
-  letter-spacing: -0.01em;
+  letter-spacing: -0.005em;
 }
 
 .soul-toast::before {
-  content: '';
   position: absolute;
-  inset: 8px auto 8px 0;
+  inset-block: 10px;
+  inset-inline-start: 0;
   width: 3px;
   border-radius: 0 999px 999px 0;
   background: var(--toast-accent);
+  content: "";
 }
 
 .soul-toast--success {
-  --toast-accent: #2e7d32;
-  --toast-icon-bg: var(--bg-soft, #f4f3f1);
+  --toast-accent: #2f7d4a;
+  --toast-icon-background: #edf7f0;
 }
 
 .soul-toast--error {
-  --toast-accent: #ba1a1a;
-  --toast-icon-bg: var(--bg-soft, #f4f3f1);
+  --toast-accent: #b42318;
+  --toast-icon-background: #fff1f0;
 }
 
 .soul-toast--warning {
-  --toast-accent: var(--primary, #a53d00);
-  --toast-icon-bg: var(--bg-soft, #f4f3f1);
+  --toast-accent: #a15c00;
+  --toast-icon-background: #fff7e6;
 }
 
 .soul-toast--info,
 .soul-toast--default {
-  --toast-accent: var(--primary-light, #ff6200);
-  --toast-icon-bg: var(--bg-soft, #f4f3f1);
+  --toast-accent: var(--primary, #a53d00);
+  --toast-icon-background: #fff3eb;
 }
 
 .soul-toast .Toastify__toast-icon {
-  width: 28px;
-  height: 28px;
-  margin-inline-end: 9px;
-  padding: 5px;
-  flex: 0 0 28px;
-  border-radius: 8px;
-  background: var(--toast-icon-bg);
+  display: grid;
+  width: 30px;
+  height: 30px;
+  flex: 0 0 30px;
+  margin-inline-end: 10px;
+  padding: 6px;
+  place-items: center;
+  border-radius: 9px;
+  background: var(--toast-icon-background);
 }
 
 .soul-toast .Toastify__toast-icon > svg {
@@ -81,14 +82,14 @@
 
 .soul-toast-body {
   display: flex;
-  align-items: center;
-  flex: 1 1 auto;
   min-width: 0;
+  flex: 1 1 auto;
+  align-items: center;
   margin: 0;
-  padding: 0 2px 0 0;
-  line-height: 1.25;
-  white-space: nowrap;
+  padding: 0;
+  line-height: 1.35;
   overflow: hidden;
+  white-space: nowrap;
 }
 
 .soul-toast-body > div:last-child {
@@ -99,24 +100,33 @@
 }
 
 .soul-toast .Toastify__close-button {
-  align-self: center;
-  width: 26px;
-  height: 26px;
-  margin-left: 8px;
-  padding: 6px;
   display: grid;
+  width: 28px;
+  height: 28px;
+  flex: 0 0 28px;
+  align-self: center;
+  margin-left: 10px;
+  padding: 7px;
   place-items: center;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
   color: var(--text-muted, #6b7280);
-  background: rgba(26, 28, 26, 0.04);
-  border-radius: 9px;
+  cursor: pointer;
   opacity: 0.58;
-  transition: background 160ms ease, opacity 160ms ease, transform 160ms ease;
+  transition: background-color 160ms ease, color 160ms ease, opacity 160ms ease;
 }
 
 .soul-toast .Toastify__close-button:hover {
-  background: rgba(255, 98, 0, 0.08);
+  background: var(--accent-bg, rgba(255, 98, 0, 0.08));
+  color: var(--text-heading, #692828);
   opacity: 1;
-  transform: scale(1.04);
+}
+
+.soul-toast .Toastify__close-button:focus-visible {
+  outline: 2px solid rgba(165, 61, 0, 0.28);
+  outline-offset: 1px;
+  opacity: 1;
 }
 
 .soul-toast .Toastify__close-button > svg {
@@ -127,22 +137,23 @@
 .soul-toast-progress {
   height: 2px;
   background: var(--toast-accent);
-  opacity: 0.68;
+  opacity: 0.72;
 }
 
 .soul-toast-enter {
-  animation: soul-toast-in 360ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  animation: soul-toast-in 280ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 .soul-toast-exit {
-  animation: soul-toast-out 220ms cubic-bezier(0.4, 0, 1, 1) both;
+  animation: soul-toast-out 190ms cubic-bezier(0.4, 0, 1, 1) both;
 }
 
 @keyframes soul-toast-in {
   from {
     opacity: 0;
-    transform: translate3d(0, -18px, 0) scale(0.985);
+    transform: translate3d(0, -12px, 0) scale(0.985);
   }
+
   to {
     opacity: 1;
     transform: translate3d(0, 0, 0) scale(1);
@@ -154,25 +165,26 @@
     opacity: 1;
     transform: translate3d(0, 0, 0) scale(1);
   }
+
   to {
     opacity: 0;
-    transform: translate3d(0, -10px, 0) scale(0.985);
+    transform: translate3d(0, -8px, 0) scale(0.99);
   }
 }
 
 @media (max-width: 480px) {
   .soul-toast-container {
-    left: 12px;
     right: 12px;
+    left: 12px;
     width: auto;
     transform: none;
   }
 
   .soul-toast {
-    min-height: 48px;
-    max-height: 48px;
-    border-radius: 14px;
-    font-size: 13px;
+    min-height: 52px;
+    max-height: 52px;
+    border-radius: 12px;
+    font-size: 13.5px;
   }
 }
 
@@ -184,6 +196,6 @@
 
   .soul-toast-enter,
   .soul-toast-exit {
-    animation-duration: 1ms;
+    animation-duration: 0.01ms;
   }
 }

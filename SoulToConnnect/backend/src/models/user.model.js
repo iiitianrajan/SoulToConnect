@@ -40,9 +40,7 @@ const userSchema = new mongoose.Schema(
 
     role: {
       type: String,
-      // Legacy provider role names remain valid while provider profiles are
-      // gradually adopted throughout the application.
-      enum: ["user", "pandit", "astrologer", "provider", "admin"],
+      enum: ["user", "pandit", "admin"],
       default: "user",
       required: true,
     },

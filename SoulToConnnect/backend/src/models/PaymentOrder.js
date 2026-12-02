@@ -10,13 +10,12 @@ const paymentOrderSchema = new mongoose.Schema(
     gatewayPaymentId: { type: String, default: undefined, sparse: true, unique: true, index: true },
     contextType: {
       type: String,
-      enum: ["standalone", "catalog_hold", "puja_booking", "wallet_topup"],
+      enum: ["standalone", "catalog_hold", "wallet_topup"],
       required: true,
     },
     holdId: { type: mongoose.Schema.Types.ObjectId, default: null, index: true },
     availabilityId: { type: mongoose.Schema.Types.ObjectId, ref: "ProviderAvailability", default: null },
     offeringId: { type: mongoose.Schema.Types.ObjectId, ref: "ProviderService", default: null },
-    bookingId: { type: mongoose.Schema.Types.ObjectId, ref: "Booking", default: null, index: true },
     deliveryMode: {
       type: String,
       enum: ["online", "in_person"],

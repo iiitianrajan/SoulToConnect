@@ -9,7 +9,7 @@ export const AuthProvider = ({ children }) => {
   const [currentUser, setCurrentUser] = useState(null);
   const [loading, setLoading] = useState(true);
 
-  // 🔥 Check token on app load
+  //  Check token on app load
   useEffect(() => {
     const checkAuth = async () => {
       const token = localStorage.getItem("token");

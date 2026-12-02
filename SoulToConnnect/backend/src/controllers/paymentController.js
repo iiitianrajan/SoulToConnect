@@ -4,15 +4,12 @@ const { razorpay, razorpayConfigured } = require("../config/razorpay");
 const verifySignature = require("../utils/verifySignature");
 const PaymentOrder = require("../models/PaymentOrder");
 const ServiceBooking = require("../models/ServiceBooking");
-const Booking = require("../models/Booking");
-const Puja = require("../models/Puja");
 const ProviderService = require("../models/providerService.model");
 const ProviderAvailability = require("../models/providerAvailability.model");
 const User = require("../models/user.model");
 const WalletTransaction = require("../models/WalletTransaction");
 const { queueServiceBookingNotification } = require("../services/serviceBookingNotification.service");
 const { enqueueNotificationEmail } = require("../services/notificationQueue.service");
-const { sendBookingNotification } = require("../utils/notificationService");
 const {
   recordCapturedPayment,
   recordProcessedRefund,
@@ -67,7 +64,7 @@ const validAddress = (address) =>
   Boolean(address.line1 && address.city && /^[A-Z]{2}$/.test(address.countryCode));
 
 const resolvePaymentContext = async (req) => {
-  const { holdId, bookingId } = req.body;
+  const { holdId } = req.body;
 
   if (holdId) {
     if (!mongoose.isValidObjectId(holdId)) {
@@ -123,41 +120,6 @@ const resolvePaymentContext = async (req) => {
     };
   }
 
-  if (bookingId) {
-    if (!mongoose.isValidObjectId(bookingId)) {
-      return { error: "Invalid booking ID", status: 400 };
-    }
-
-    const booking = await Booking.findOne({
-      _id: bookingId,
-      user: req.user.id,
-      status: { $ne: "CANCELLED" },
-      $or: [
-        { "payment.expiresAt": null },
-        { "payment.expiresAt": { $gt: new Date() } },
-      ],
-    });
-
-    if (!booking) return { error: "Payable booking not found", status: 404 };
-    if (booking.payment.status === "PAID") return { error: "Booking is already paid", status: 409 };
-
-    const amountMinor = Math.round(Number(booking.payment.amount) * 100);
-    if (!Number.isSafeInteger(amountMinor) || amountMinor < 1) {
-      return { error: "Booking has no payable amount", status: 409 };
-    }
-
-    const existing = await findExistingOrder({ bookingId });
-    if (existing) return { existing };
-
-    return {
-      contextType: "puja_booking",
-      amountMinor,
-      currency: booking.payment.currency || process.env.DEFAULT_CURRENCY || "INR",
-      receipt: buildReceipt("booking", bookingId),
-      bookingId,
-    };
-  }
-
   const walletTopupAmount = Number(req.body.walletTopupAmount);
   if (Number.isFinite(walletTopupAmount)) {
     if (walletTopupAmount < 1 || walletTopupAmount > 10000000) {
@@ -210,7 +172,6 @@ const createOrder = async (req, res) => {
       holdId: context.holdId || null,
       availabilityId: context.availabilityId || null,
       offeringId: context.offeringId || null,
-      bookingId: context.bookingId || null,
       deliveryMode: context.deliveryMode,
       serviceAddress: context.serviceAddress,
       customerTimezone: context.customerTimezone,
@@ -231,19 +192,6 @@ const createOrder = async (req, res) => {
       paymentOrder = await context.retryOrder.save();
     } else {
       paymentOrder = await PaymentOrder.create(paymentData);
-    }
-
-    if (context.contextType === "puja_booking") {
-      await Booking.updateOne(
-        { _id: context.bookingId, user: req.user.id, "payment.status": { $ne: "PAID" } },
-        {
-          $set: {
-            status: "PENDING",
-            "payment.status": "PENDING",
-            "payment.method": "RAZORPAY",
-          },
-        },
-      );
     }
 
     return res.json({
@@ -375,38 +323,6 @@ const finalizePaymentOrder = async (paymentOrder, paymentId, signature = null) =
 
   if (paymentOrder.contextType === "catalog_hold") {
     result = await finalizeCatalogPayment(paymentOrder, paymentId);
-  } else if (paymentOrder.contextType === "puja_booking") {
-    const booking = await Booking.findOneAndUpdate(
-      { _id: paymentOrder.bookingId, user: paymentOrder.userId, status: { $ne: "CANCELLED" } },
-      {
-        $set: {
-          status: "CONFIRMED",
-          "payment.status": "PAID",
-          "payment.transactionId": paymentId,
-          "payment.method": "RAZORPAY",
-          "payment.expiresAt": null,
-        },
-      },
-      { new: true },
-    );
-    if (!booking) result = { needsReview: true, reason: "Linked puja booking is unavailable" };
-    else {
-      result = { booking };
-      const [puja, bookingUser] = await Promise.all([
-        Puja.findById(booking.puja).select("name").lean(),
-        User.findById(booking.user).select("name email phone").lean(),
-      ]);
-      if (bookingUser?.phone) {
-        sendBookingNotification({
-          phone: bookingUser.phone,
-          name: booking.name || bookingUser.name,
-          pujaName: puja?.name || "Puja service",
-          date: booking.slot.date,
-          startTime: booking.slot.startTime,
-          bookingId: booking._id,
-        }).catch((error) => console.error("PUJA NOTIFICATION ERROR:", error.message));
-      }
-    }
   } else if (paymentOrder.contextType === "wallet_topup") {
     const amount = paymentOrder.amountMinor / 100;
     const transaction = await WalletTransaction.findOneAndUpdate(
@@ -445,8 +361,8 @@ const finalizePaymentOrder = async (paymentOrder, paymentId, signature = null) =
         amountMinor: paymentOrder.amountMinor,
         currency: paymentOrder.currency,
         paymentId,
-        bookingId: result.booking?._id || paymentOrder.bookingId || null,
-        serviceName: result.serviceName || (paymentOrder.contextType === "puja_booking" ? "Puja booking" : "SoulToConnect service"),
+        bookingId: result.booking?._id || null,
+        serviceName: result.serviceName || "SoulToConnect service",
         bookingConfirmed: !result.needsReview,
       },
       { jobId: `payment-${paymentOrder._id}` },
@@ -604,12 +520,6 @@ const handleRazorpayWebhook = async (req, res) => {
       paymentOrder.failureReason = payment.error_description || "Payment failed";
       await paymentOrder.save();
 
-      if (paymentOrder.contextType === "puja_booking") {
-        await Booking.updateOne(
-          { _id: paymentOrder.bookingId, "payment.status": { $ne: "PAID" } },
-          { $set: { status: "PENDING", "payment.status": "FAILED" } },
-        );
-      }
     }
 
     return res.json({ success: true });

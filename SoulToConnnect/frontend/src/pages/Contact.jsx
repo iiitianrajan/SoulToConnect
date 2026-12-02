@@ -1,11 +1,10 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { HashLink } from 'react-router-hash-link';
-import { motion as Motion } from 'framer-motion';
 import { toast } from 'react-toastify';
 import {
   ArrowRight,
-  BellRing,
+  Bell,
   BookOpenCheck,
   CheckCircle2,
   HelpCircle,
@@ -19,7 +18,7 @@ import {
 } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext';
 
-const API = import.meta.env.VITE_API_URL;
+const API_URL = String(import.meta.env.VITE_API_URL || '').replace(/\/+$/, '');
 const SUBJECTS = [
   'Booking support',
   'Payment issue',
@@ -29,25 +28,32 @@ const SUBJECTS = [
 ];
 const EMPTY_FORM = { name: '', email: '', subject: SUBJECTS[0], message: '' };
 
-const inputStyle = {
-  width: '100%',
-  padding: '0.8rem 0.9rem',
-  borderRadius: '0.85rem',
-  border: '1px solid var(--border-soft)',
-  background: 'var(--bg-elevated)',
-  color: 'var(--text-heading)',
-  outline: 'none',
-  fontSize: '0.88rem',
-};
+const inputClass = 'min-h-12 w-full rounded-xl border border-[var(--border-soft)] bg-[var(--bg-elevated)] px-4 text-base text-[var(--text)] outline-none transition-colors placeholder:text-[var(--text-soft)] hover:border-[var(--accent-border)] focus:border-[var(--primary)] focus:ring-4 focus:ring-[rgba(165,61,0,0.09)] motion-reduce:transition-none';
+const focusClass = 'focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[rgba(165,61,0,0.14)] focus-visible:ring-offset-2';
 
-const Field = ({ label, icon, children }) => (
+const Field = ({ label, icon, hint, children }) => (
   <label className="block">
-    <span className="mb-2 flex items-center gap-2 text-[10px] font-bold uppercase tracking-[0.13em]" style={{ color: 'var(--text-soft)' }}>
-      {icon} {label}
+    <span className="mb-2 flex items-center justify-between gap-3 text-sm font-bold text-[var(--text-heading)]">
+      <span className="inline-flex items-center gap-2">{icon}{label}</span>
+      {hint && <span className="text-xs font-medium text-[var(--text-soft)]">{hint}</span>}
     </span>
     {children}
   </label>
 );
+
+const SupportLink = ({ to, icon, children, hashLink = false }) => {
+  const Component = hashLink ? HashLink : Link;
+  return (
+    <Component
+      smooth={hashLink ? true : undefined}
+      to={to}
+      className={`group flex min-h-12 items-center justify-between gap-4 rounded-xl border border-transparent px-3.5 text-sm font-semibold text-[var(--text-heading)] transition-colors hover:border-[var(--border-soft)] hover:bg-[var(--bg-soft)] ${focusClass}`}
+    >
+      <span className="inline-flex items-center gap-3">{icon}{children}</span>
+      <ArrowRight size={15} className="text-[var(--text-soft)] transition-transform group-hover:translate-x-0.5 motion-reduce:transform-none motion-reduce:transition-none" aria-hidden="true" />
+    </Component>
+  );
+};
 
 const Contact = () => {
   const { currentUser } = useAuth();
@@ -70,6 +76,8 @@ const Contact = () => {
 
   const submit = async (event) => {
     event.preventDefault();
+    if (loading) return;
+
     const payload = {
       name: form.name.trim(),
       email: form.email.trim(),
@@ -83,118 +91,103 @@ const Contact = () => {
 
     setLoading(true);
     try {
-      const response = await fetch(`${API}/api/contact`, {
+      const response = await fetch(`${API_URL}/api/contact`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(payload),
       });
-      const data = await response.json();
-      if (!response.ok || !data.success) throw new Error(data.message || 'Unable to send your message');
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok || !data.success) throw new Error(data.message || 'Unable to send your message.');
+
       setReceipt({ referenceId: data.referenceId, subject: payload.subject });
       setForm({
         ...EMPTY_FORM,
         name: currentUser?.name || '',
         email: currentUser?.email || '',
       });
-      toast.success('Your message was saved successfully.');
+      toast.success('Your support request was submitted.');
     } catch (error) {
-      toast.error(error.message || 'Unable to send your message');
+      toast.error(error.message || 'Unable to send your message.');
     } finally {
       setLoading(false);
     }
   };
 
   return (
-    <main className="min-h-screen" style={{ background: 'var(--bg-soft)' }}>
-      <section className="mx-auto w-full max-w-7xl px-4 py-12 sm:px-6 lg:px-8">
-        <Motion.header
-          initial={{ opacity: 0, y: 14 }}
-          animate={{ opacity: 1, y: 0 }}
-          className="mb-9 max-w-2xl"
-        >
-          <p className="text-[10px] font-bold uppercase tracking-[0.17em]" style={{ color: 'var(--primary)' }}>
-            SoulToConnect support
+    <main className="min-h-screen bg-[var(--bg-soft)]">
+      <header className="border-b border-[var(--border-soft)] bg-[var(--bg-elevated)]">
+        <div className="mx-auto max-w-6xl px-4 py-10 sm:px-6 sm:py-14 lg:px-8">
+          <p className="text-sm font-extrabold uppercase tracking-[0.15em] text-[var(--primary)]">Customer support</p>
+          <h1 className="mt-2 text-3xl font-extrabold tracking-tight text-[var(--text-heading)] sm:text-4xl">How can we help?</h1>
+          <p className="mt-3 max-w-2xl text-base leading-7 text-[var(--text-muted)]">
+            Send us a booking, payment, provider or technical question. Every request is saved with a reference ID for follow-up.
           </p>
-          <h1 className="mt-2 text-3xl font-bold tracking-tight sm:text-5xl" style={{ color: 'var(--text-heading)' }}>
-            Contact our team
-          </h1>
-          <p className="mt-4 text-sm leading-7 sm:text-base" style={{ color: 'var(--text-muted)' }}>
-            Send a booking, payment, provider or technical question. Your submission is stored with a reference number for follow-up.
-          </p>
-        </Motion.header>
+        </div>
+      </header>
 
-        <div className="grid items-start gap-7 lg:grid-cols-[minmax(0,1.6fr)_minmax(280px,0.8fr)]">
-          <Motion.section
-            initial={{ opacity: 0, y: 18 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: 0.08 }}
-            className="card"
-            style={{ padding: 'clamp(1.25rem,4vw,2rem)' }}
-          >
-            {receipt ? (
-              <div className="py-8 text-center">
-                <span
-                  className="mx-auto flex h-16 w-16 items-center justify-center rounded-full"
-                  style={{ color: '#16803b', background: 'var(--accent-bg)' }}
-                >
-                  <CheckCircle2 size={30} />
-                </span>
-                <h2 className="mt-5 text-2xl font-bold" style={{ color: 'var(--text-heading)' }}>Message received</h2>
-                <p className="mx-auto mt-2 max-w-md text-sm leading-7" style={{ color: 'var(--text-muted)' }}>
-                  Your “{receipt.subject}” request was saved. Keep the reference below if you need to identify this submission later.
-                </p>
-                <div
-                  className="mx-auto mt-5 max-w-md rounded-2xl px-4 py-3 text-sm"
-                  style={{ background: 'var(--bg-soft)', border: '1px solid var(--border-soft)' }}
-                >
-                  <span className="block text-[10px] font-bold uppercase tracking-wide" style={{ color: 'var(--text-soft)' }}>Reference ID</span>
-                  <span className="mt-1 block break-all font-mono font-semibold" style={{ color: 'var(--text-heading)' }}>{receipt.referenceId}</span>
-                </div>
-                <button type="button" className="btn-primary mt-6" onClick={() => setReceipt(null)}>
-                  Send another message
-                </button>
+      <section className="mx-auto grid max-w-6xl items-start gap-6 px-4 py-8 sm:px-6 sm:py-10 lg:grid-cols-[minmax(0,1fr)_320px] lg:gap-8 lg:px-8">
+        <section className="overflow-hidden rounded-2xl border border-[var(--border-soft)] bg-[var(--bg-elevated)]">
+          {receipt ? (
+            <div className="px-5 py-12 text-center sm:px-8 sm:py-16">
+              <span className="mx-auto grid size-14 place-items-center rounded-full bg-emerald-50 text-emerald-700">
+                <CheckCircle2 size={27} aria-hidden="true" />
+              </span>
+              <h2 className="mt-5 text-2xl font-extrabold text-[var(--text-heading)]">Request received</h2>
+              <p className="mx-auto mt-2 max-w-md text-sm leading-6 text-[var(--text-muted)]">
+                Your {receipt.subject.toLowerCase()} request is stored. Save this reference if you contact us again about the same issue.
+              </p>
+              <div className="mx-auto mt-6 max-w-md rounded-xl border border-[var(--border-soft)] bg-[var(--bg-soft)] px-4 py-3.5">
+                <p className="text-xs font-bold uppercase tracking-[0.12em] text-[var(--text-soft)]">Reference ID</p>
+                <p className="mt-1 break-all font-mono text-sm font-bold text-[var(--text-heading)]">{receipt.referenceId}</p>
               </div>
-            ) : (
-              <form onSubmit={submit} className="space-y-5">
-                <div>
-                  <h2 className="text-xl font-bold" style={{ color: 'var(--text-heading)' }}>Send a message</h2>
-                  <p className="mt-1 text-xs" style={{ color: 'var(--text-muted)' }}>All fields are required.</p>
-                </div>
+              <button type="button" className={`btn-primary mt-6 ${focusClass}`} onClick={() => setReceipt(null)}>
+                Send another request
+              </button>
+            </div>
+          ) : (
+            <form onSubmit={submit} className="p-5 sm:p-7 lg:p-8">
+              <div className="border-b border-[var(--border-soft)] pb-5">
+                <h2 className="text-xl font-extrabold text-[var(--text-heading)]">Contact support</h2>
+                <p className="mt-1 text-sm text-[var(--text-muted)]">Complete all fields below. We will use your email for follow-up.</p>
+              </div>
 
-                <div className="grid gap-4 sm:grid-cols-2">
-                  <Field label="Full name" icon={<User size={13} />}>
-                    <input
-                      required
-                      minLength={2}
-                      maxLength={120}
-                      autoComplete="name"
-                      value={form.name}
-                      onChange={(event) => updateField('name', event.target.value)}
-                      placeholder="Your full name"
-                      style={inputStyle}
-                    />
-                  </Field>
-                  <Field label="Email address" icon={<Mail size={13} />}>
-                    <input
-                      required
-                      type="email"
-                      maxLength={254}
-                      autoComplete="email"
-                      value={form.email}
-                      onChange={(event) => updateField('email', event.target.value)}
-                      placeholder="you@example.com"
-                      style={inputStyle}
-                    />
-                  </Field>
-                </div>
+              <div className="mt-6 grid gap-5 sm:grid-cols-2">
+                <Field label="Full name" icon={<User size={16} className="text-[var(--text-soft)]" aria-hidden="true" />}>
+                  <input
+                    required
+                    minLength={2}
+                    maxLength={120}
+                    autoComplete="name"
+                    value={form.name}
+                    onChange={(event) => updateField('name', event.target.value)}
+                    placeholder="Your full name"
+                    className={inputClass}
+                  />
+                </Field>
+                <Field label="Email address" icon={<Mail size={16} className="text-[var(--text-soft)]" aria-hidden="true" />}>
+                  <input
+                    required
+                    type="email"
+                    maxLength={254}
+                    autoComplete="email"
+                    value={form.email}
+                    onChange={(event) => updateField('email', event.target.value)}
+                    placeholder="you@example.com"
+                    className={inputClass}
+                  />
+                </Field>
+              </div>
 
-                <Field label="Subject" icon={<ReceiptText size={13} />}>
-                  <select required value={form.subject} onChange={(event) => updateField('subject', event.target.value)} style={{ ...inputStyle, cursor: 'pointer' }}>
+              <div className="mt-5">
+                <Field label="What do you need help with?" icon={<ReceiptText size={16} className="text-[var(--text-soft)]" aria-hidden="true" />}>
+                  <select required value={form.subject} onChange={(event) => updateField('subject', event.target.value)} className={`${inputClass} cursor-pointer`}>
                     {SUBJECTS.map((subject) => <option key={subject} value={subject}>{subject}</option>)}
                   </select>
                 </Field>
+              </div>
 
-                <Field label="Message" icon={<MessageSquare size={13} />}>
+              <div className="mt-5">
+                <Field label="Message" hint={`${form.message.length}/3000`} icon={<MessageSquare size={16} className="text-[var(--text-soft)]" aria-hidden="true" />}>
                   <textarea
                     required
                     minLength={10}
@@ -202,64 +195,48 @@ const Contact = () => {
                     rows={7}
                     value={form.message}
                     onChange={(event) => updateField('message', event.target.value)}
-                    placeholder="Include relevant booking, payment, or order details. Do not enter passwords or payment-card information."
-                    style={{ ...inputStyle, resize: 'vertical', lineHeight: 1.7 }}
+                    placeholder="Describe the issue and include the relevant booking, payment or order reference."
+                    className={`${inputClass} min-h-44 resize-y py-3 leading-7`}
                   />
-                  <span className="mt-1.5 block text-right text-[10px]" style={{ color: 'var(--text-soft)' }}>
-                    {form.message.length}/3000
-                  </span>
                 </Field>
+              </div>
 
-                <button
-                  type="submit"
-                  disabled={loading}
-                  className="btn-primary inline-flex items-center gap-2"
-                  style={{ opacity: loading ? 0.7 : 1, cursor: loading ? 'not-allowed' : 'pointer' }}
-                >
-                  {loading ? <Loader2 size={15} className="animate-spin" /> : <Send size={15} />}
-                  {loading ? 'Saving message' : 'Send message'}
+              <div className="mt-6 flex flex-col gap-4 border-t border-[var(--border-soft)] pt-5 sm:flex-row sm:items-center sm:justify-between">
+                <p className="max-w-md text-xs leading-5 text-[var(--text-soft)]">Never include passwords, OTPs or complete payment-card information.</p>
+                <button type="submit" disabled={loading} className={`btn-primary inline-flex min-h-12 shrink-0 items-center justify-center gap-2 disabled:cursor-not-allowed disabled:opacity-60 ${focusClass}`}>
+                  {loading ? <Loader2 size={17} className="animate-spin motion-reduce:animate-none" aria-hidden="true" /> : <Send size={17} aria-hidden="true" />}
+                  {loading ? 'Submitting…' : 'Submit request'}
                 </button>
-              </form>
-            )}
-          </Motion.section>
+              </div>
+            </form>
+          )}
+        </section>
 
-          <Motion.aside
-            initial={{ opacity: 0, y: 18 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: 0.14 }}
-            className="space-y-5"
-          >
-            <section className="card" style={{ padding: '1.35rem' }}>
-              <div className="flex items-center gap-2">
-                <ShieldCheck size={17} style={{ color: 'var(--primary)' }} />
-                <h2 className="font-bold" style={{ color: 'var(--text-heading)' }}>Before you submit</h2>
-              </div>
-              <ul className="mt-4 space-y-3 text-xs leading-6" style={{ color: 'var(--text-muted)' }}>
-                <li>Include a booking, payment, or order reference when available.</li>
-                <li>Do not send passwords, OTPs, card numbers, or other sensitive credentials.</li>
-                <li>Use the generated reference ID to identify your message later.</li>
-              </ul>
-            </section>
+        <aside className="space-y-5">
+          <section className="rounded-2xl border border-[var(--border-soft)] bg-[var(--bg-elevated)] p-5">
+            <div className="flex items-center gap-3">
+              <span className="grid size-10 place-items-center rounded-xl bg-[var(--accent-bg)] text-[var(--primary)]"><ShieldCheck size={19} aria-hidden="true" /></span>
+              <div><h2 className="font-extrabold text-[var(--text-heading)]">Send useful details</h2><p className="mt-0.5 text-xs text-[var(--text-soft)]">This helps us identify the issue.</p></div>
+            </div>
+            <ul className="mt-5 space-y-3 text-sm leading-6 text-[var(--text-muted)]">
+              <li className="flex gap-3"><span className="mt-2 size-1.5 shrink-0 rounded-full bg-[var(--primary)]" />Include your booking or payment reference.</li>
+              <li className="flex gap-3"><span className="mt-2 size-1.5 shrink-0 rounded-full bg-[var(--primary)]" />Explain what happened and what you expected.</li>
+              <li className="flex gap-3"><span className="mt-2 size-1.5 shrink-0 rounded-full bg-[var(--primary)]" />Keep sensitive credentials out of the message.</li>
+            </ul>
+          </section>
 
-            <section className="card" style={{ padding: '1.35rem' }}>
-              <div className="flex items-center gap-2">
-                <HelpCircle size={17} style={{ color: 'var(--primary)' }} />
-                <h2 className="font-bold" style={{ color: 'var(--text-heading)' }}>Quick help</h2>
-              </div>
-              <div className="mt-4 grid gap-2">
-                <HashLink smooth to="/#faq" className="flex items-center justify-between rounded-xl px-3 py-2.5 text-sm font-semibold" style={{ color: 'var(--text-heading)', background: 'var(--bg-soft)', textDecoration: 'none' }}>
-                  Frequently asked questions <ArrowRight size={14} />
-                </HashLink>
-                <Link to="/profile/service-bookings" className="flex items-center justify-between rounded-xl px-3 py-2.5 text-sm font-semibold" style={{ color: 'var(--text-heading)', background: 'var(--bg-soft)', textDecoration: 'none' }}>
-                  Service bookings <BookOpenCheck size={14} />
-                </Link>
-                <Link to="/profile/notifications" className="flex items-center justify-between rounded-xl px-3 py-2.5 text-sm font-semibold" style={{ color: 'var(--text-heading)', background: 'var(--bg-soft)', textDecoration: 'none' }}>
-                  Booking notifications <BellRing size={14} />
-                </Link>
-              </div>
-            </section>
-          </Motion.aside>
-        </div>
+          <section className="rounded-2xl border border-[var(--border-soft)] bg-[var(--bg-elevated)] p-3">
+            <div className="flex items-center gap-2 px-2 pb-2 pt-1">
+              <HelpCircle size={17} className="text-[var(--primary)]" aria-hidden="true" />
+              <h2 className="font-extrabold text-[var(--text-heading)]">Quick help</h2>
+            </div>
+            <nav className="mt-1 grid gap-1" aria-label="Support shortcuts">
+              <SupportLink hashLink to="/#faq" icon={<HelpCircle size={17} className="text-[var(--text-soft)]" aria-hidden="true" />}>Frequently asked questions</SupportLink>
+              <SupportLink to="/profile/service-bookings" icon={<BookOpenCheck size={17} className="text-[var(--text-soft)]" aria-hidden="true" />}>My service bookings</SupportLink>
+              <SupportLink to="/profile/notifications" icon={<Bell size={17} className="text-[var(--text-soft)]" aria-hidden="true" />}>My notifications</SupportLink>
+            </nav>
+          </section>
+        </aside>
       </section>
     </main>
   );

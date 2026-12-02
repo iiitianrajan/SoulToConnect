@@ -15,8 +15,6 @@ const footerColumns = [
     links: [
       { label: 'Puja Services', to: '/pooja' },
       { label: 'Service Catalog', to: '/services' },
-      { label: 'Verified Experts', to: '/astrologerList' },
-      { label: 'Astrology Guide', to: '/astrology-guide' },
       { label: 'Articles', to: '/blog' },
     ],
   },
@@ -26,8 +24,6 @@ const footerColumns = [
     links: [
       { label: 'Janam Kundli', to: '/kundli' },
       { label: 'Kundli Matching', to: '/kundli-matching' },
-      { label: 'Love Calculator', to: '/love-calculator' },
-      { label: 'Moon Sign', to: '/moon-sign' },
       { label: 'Horoscope', to: '/horoscopepage' },
     ],
   },
@@ -117,7 +113,7 @@ const Footer = () => {
                 Explore services from verified providers
               </h2>
               <p className="mt-2 text-sm leading-relaxed" style={{ color: 'var(--text-muted)' }}>
-                Compare available services, choose an approved pandit or astrologer, and book an available slot.
+                Compare available services, choose an approved pandit, and book an available slot.
               </p>
             </div>
             <div className="flex flex-wrap gap-3">

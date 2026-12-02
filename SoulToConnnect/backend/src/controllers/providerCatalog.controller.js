@@ -158,16 +158,38 @@ const getServiceProvidersController = async (req, res) => {
       .populate({
         path: "providerId",
         match: { "verification.status": "verified" },
-        select: "userId type fullName headline bio profileImage experience languages specialties verification",
+        select: "userId type fullName headline bio profileImage experience languages specialties verification publicContact",
         populate: { path: "userId", select: "name profilePicture" },
       })
       .sort({ priceMinor: 1 })
       .lean();
 
+    const publicOfferings = offerings
+      .filter((offering) => offering.providerId)
+      .map((offering) => {
+        const { publicContact, ...provider } = offering.providerId;
+        const whatsappIsPublic = Boolean(
+          publicContact?.whatsappEnabled && publicContact?.whatsappNumber,
+        );
+
+        return {
+          ...offering,
+          providerId: {
+            ...provider,
+            publicContact: whatsappIsPublic
+              ? {
+                  whatsappEnabled: true,
+                  whatsappNumber: publicContact.whatsappNumber,
+                }
+              : { whatsappEnabled: false },
+          },
+        };
+      });
+
     return res.json({
       success: true,
       service,
-      offerings: offerings.filter((offering) => offering.providerId),
+      offerings: publicOfferings,
     });
   } catch (error) {
     console.error("GET SERVICE PROVIDERS ERROR:", error);

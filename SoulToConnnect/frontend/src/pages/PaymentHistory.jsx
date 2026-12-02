@@ -17,7 +17,6 @@ import { financeRequest, formatFinanceDate, formatMoney } from '../services/fina
 
 const contextLabels = {
   catalog_hold: 'Booked service',
-  puja_booking: 'Puja booking',
   wallet_topup: 'Wallet top-up',
   standalone: 'Payment',
 };
@@ -79,7 +78,7 @@ const InvoiceModal = ({ invoice, onClose }) => (
               <div style={{ display: 'flex', justifyContent: 'space-between', gap: 20, padding: '17px 18px', background: 'var(--accent-bg)' }}>
                 <div>
                   <p style={{ fontWeight: 800, color: 'var(--text-heading)' }}>
-                    {invoice.serviceBooking?.serviceId?.name || invoice.pujaBooking?.puja?.name || contextLabels[invoice.payment.contextType] || 'SoulToConnect payment'}
+                    {invoice.serviceBooking?.serviceId?.name || contextLabels[invoice.payment.contextType] || 'SoulToConnect payment'}
                   </p>
                   <p style={{ fontSize: 12, color: 'var(--text-muted)', marginTop: 3 }}>{contextLabels[invoice.payment.contextType]}</p>
                 </div>

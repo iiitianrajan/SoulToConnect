@@ -1,12 +1,9 @@
 const { Server } = require("socket.io");
 const jwt = require("jsonwebtoken");
 const mongoose = require("mongoose");
-const Message = require("../models/Message");
 const User = require("../models/user.model");
 const Provider = require("../models/provider.model");
 const ServiceBooking = require("../models/ServiceBooking");
-const Consultation = require("../models/Consultation");
-const Astrologer = require("../models/Astrologer");
 const { getJwtSecret } = require("./environment");
 
 const allowedOrigins = [
@@ -36,7 +33,6 @@ const initSocketIO = (server) => {
       if (!user || user.accountStatus !== "active") return next(new Error("Account is unavailable"));
       socket.data.user = user;
       socket.data.bookingRooms = new Set();
-      socket.data.consultationRooms = new Set();
       return next();
     } catch {
       return next(new Error("Invalid or expired session"));
@@ -68,22 +64,6 @@ const initSocketIO = (server) => {
     socket.leave(room);
     socket.data.bookingRooms.delete(String(bookingId));
     socket.to(room).emit("booking_peer_left", { bookingId, peerId: socket.id });
-  };
-
-  const authorizeConsultation = async (socket, consultationId) => {
-    if (!mongoose.isValidObjectId(consultationId)) return null;
-    const astrologer = await Astrologer.findOne({
-      userId: socket.data.user._id,
-      kycStatus: "verified",
-    }).select("_id").lean();
-    return Consultation.findOne({
-      _id: consultationId,
-      status: { $in: ["pending", "ongoing"] },
-      $or: [
-        { userId: socket.data.user._id },
-        ...(astrologer ? [{ astrologerId: astrologer._id }] : []),
-      ],
-    }).select("userId astrologerId type status").lean();
   };
 
   const relaySignal = (eventName, valueKey = "signal") => (socket, payload = {}, callback) => {
@@ -133,49 +113,6 @@ const initSocketIO = (server) => {
     socket.on("webrtc_ice_candidate", relaySignal("webrtc_ice_candidate"));
     socket.on("booking_media_state", relaySignal("booking_media_state", "media"));
     socket.on("leave_booking_call", ({ bookingId } = {}) => leaveBookingRoom(socket, String(bookingId || "")));
-
-    // Preserve the existing consultation chat contract while deriving the
-    // sender from the authenticated socket instead of trusting client input.
-    socket.on("join_consultation", async (consultationId, callback) => {
-      const consultation = await authorizeConsultation(socket, consultationId);
-      if (!consultation) return acknowledge(callback, { success: false, message: "Consultation access denied" });
-      const room = String(consultationId);
-      socket.join(room);
-      socket.data.consultationRooms.add(room);
-      return acknowledge(callback, { success: true, consultation });
-    });
-    socket.on("send_message", async (data = {}, callback) => {
-      try {
-        const room = String(data.consultationId || "");
-        if (!socket.data.consultationRooms.has(room) || !String(data.text || "").trim()) {
-          return acknowledge(callback, { success: false, message: "Join an authorized consultation before sending messages" });
-        }
-        const message = await Message.create({ consultationId: data.consultationId, senderId: socket.data.user._id, text: String(data.text).trim().slice(0, 4000) });
-        io.to(room).emit("receive_message", message);
-        return acknowledge(callback, { success: true, messageId: message._id });
-      } catch (error) {
-        console.error("MESSAGE SEND ERROR:", error.message);
-        return acknowledge(callback, { success: false, message: "Unable to send message" });
-      }
-    });
-
-    const secureConsultationRelay = (targetEvent, payloadKey) => (data = {}, callback) => {
-      const room = String(data.consultationId || "");
-      const targetId = data.userToCall || data.to;
-      const target = io.sockets.sockets.get(targetId);
-      if (!socket.data.consultationRooms.has(room) || !target?.rooms.has(room)) {
-        return acknowledge(callback, { success: false, message: "Unauthorized consultation signal" });
-      }
-      target.emit(targetEvent, {
-        consultationId: room,
-        socket: socket.id,
-        [payloadKey]: data[payloadKey],
-      });
-      return acknowledge(callback, { success: true });
-    };
-    socket.on("call_user", secureConsultationRelay("call_made", "offer"));
-    socket.on("make_answer", secureConsultationRelay("answer_made", "answer"));
-    socket.on("ice_candidate", secureConsultationRelay("ice_candidate", "candidate"));
 
     socket.on("disconnecting", () => {
       [...(socket.data.bookingRooms || [])].forEach((bookingId) => {

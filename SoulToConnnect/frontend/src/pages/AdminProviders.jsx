@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { motion } from 'framer-motion';
+import { motion as Motion } from 'framer-motion';
 import { toast } from 'react-toastify';
 import {
   BadgeCheck,
@@ -96,7 +96,6 @@ const AdminProviders = () => {
       const user = application.userId || {};
       return [
         application.fullName,
-        application.type,
         user.name,
         user.email,
         user.phone,
@@ -149,7 +148,7 @@ const AdminProviders = () => {
   return (
     <div style={{ minHeight: '100vh', background: 'var(--bg)', padding: '42px 18px 80px' }}>
       <div style={{ maxWidth: 1180, margin: '0 auto' }}>
-        <motion.header
+        <Motion.header
           initial={{ opacity: 0, y: -16 }} animate={{ opacity: 1, y: 0 }}
           style={{ display: 'flex', justifyContent: 'space-between', gap: 18, flexWrap: 'wrap', marginBottom: 28 }}
         >
@@ -170,7 +169,7 @@ const AdminProviders = () => {
               Provider verification
             </h1>
             <p style={{ color: 'var(--text-muted)', marginTop: 10, maxWidth: 620, lineHeight: 1.65 }}>
-              Review professional details before a pandit or astrologer is published to seekers.
+              Review professional details before a pandit profile is published to customers.
             </p>
           </div>
 
@@ -186,7 +185,7 @@ const AdminProviders = () => {
           >
             <RefreshCw size={15} className={loading ? 'animate-spin' : ''} /> Refresh
           </button>
-        </motion.header>
+        </Motion.header>
 
         <section style={{ display: 'grid', gridTemplateColumns: 'repeat(4, minmax(0,1fr))', gap: 12, marginBottom: 22 }} className="admin-stat-grid">
           {FILTERS.map((item) => (
@@ -215,7 +214,7 @@ const AdminProviders = () => {
           <input
             value={search}
             onChange={(event) => setSearch(event.target.value)}
-            placeholder="Search by provider name, email, phone or type"
+            placeholder="Search by pandit name, email or phone"
             style={{ flex: 1, border: 0, outline: 0, background: 'transparent', color: 'var(--text)', font: 'inherit' }}
           />
         </div>
@@ -240,7 +239,7 @@ const AdminProviders = () => {
               const isRejecting = rejectingId === application._id;
 
               return (
-                <motion.article
+                <Motion.article
                   layout key={application._id}
                   initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }}
                   className="card"
@@ -268,9 +267,6 @@ const AdminProviders = () => {
                         {user.email || 'No email'} · {user.phone || 'No phone'}
                       </p>
                       <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginTop: 13 }}>
-                        <span style={{ padding: '5px 9px', borderRadius: 8, background: 'var(--bg-soft)', color: 'var(--text)', fontSize: 12, fontWeight: 700, textTransform: 'capitalize' }}>
-                          {application.type}
-                        </span>
                         <span style={{ padding: '5px 9px', borderRadius: 8, background: 'var(--bg-soft)', color: 'var(--text)', fontSize: 12, fontWeight: 650 }}>
                           {application.experience} years experience
                         </span>
@@ -283,7 +279,6 @@ const AdminProviders = () => {
                         <p style={{ color: 'var(--text-muted)', fontSize: 12, marginTop: 10 }}>
                           <strong style={{ color: 'var(--text-heading)' }}>Specialties:</strong>{' '}
                           {application.specialties.join(', ')}
-                          {application.pricePerMinute ? ` · ₹${application.pricePerMinute}/min` : ''}
                         </p>
                       )}
                       {(application.credentials || []).length > 0 && (
@@ -348,7 +343,7 @@ const AdminProviders = () => {
                   </div>
 
                   {isRejecting && (
-                    <motion.div
+                    <Motion.div
                       initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: 'auto' }}
                       style={{ borderTop: '1px solid var(--border-soft)', marginTop: 18, paddingTop: 16 }}
                     >
@@ -374,9 +369,9 @@ const AdminProviders = () => {
                           Confirm rejection
                         </button>
                       </div>
-                    </motion.div>
+                    </Motion.div>
                   )}
-                </motion.article>
+                </Motion.article>
               );
             })}
           </div>

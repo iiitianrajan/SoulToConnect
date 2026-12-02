@@ -1,6 +1,6 @@
 import { createElement, useEffect, useState } from 'react';
-import { AnimatePresence, motion as Motion } from 'framer-motion';
 import { Link } from 'react-router-dom';
+import { toast } from 'react-toastify';
 import {
   AlertCircle,
   Eye,
@@ -13,7 +13,6 @@ import {
   UserRound,
   X,
 } from 'lucide-react';
-import { toast } from 'react-toastify';
 import { useAuth } from '../../contexts/AuthContext';
 
 const API_URL = String(import.meta.env.VITE_API_URL || '').replace(/\/+$/, '');
@@ -31,21 +30,46 @@ const normalizePhone = (value) => value.trim().replace(/[\s()-]/g, '');
 const isEmail = (value) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value);
 const isInternationalPhone = (value) => /^\+[1-9]\d{7,14}$/.test(value);
 
-const Field = ({ icon: Icon, label, hint, action, name, ...inputProps }) => (
-  <div className="auth-field">
-    <span className="auth-label-row">
-      <label htmlFor={`auth-${name}`}>{label}</label>
-      {action}
-    </span>
-    <span className="auth-input-wrap">
-      {createElement(Icon, { size: 17, 'aria-hidden': true })}
-      <input id={`auth-${name}`} name={name} {...inputProps} />
-    </span>
-    {hint && <small>{hint}</small>}
-  </div>
-);
+const inputWrapperClass = [
+  'flex min-h-12 items-center gap-3 rounded-xl border border-[var(--border-soft)]',
+  'bg-[var(--bg)] px-3 text-[var(--text-soft)] transition-colors duration-150',
+  'focus-within:border-[var(--primary)] focus-within:text-[var(--primary)]',
+  'focus-within:ring-2 focus-within:ring-[var(--accent-bg)]',
+  'motion-reduce:transition-none',
+].join(' ');
 
-const AuthModal = ({ isOpen, onClose, defaultTab = 'login' }) => {
+const inputClass = [
+  'min-w-0 flex-1 border-0 bg-transparent py-3 text-sm text-[var(--text)] outline-none',
+  'placeholder:text-[var(--text-soft)] disabled:cursor-not-allowed disabled:opacity-60',
+].join(' ');
+
+const Field = ({ icon, label, hint, action, name, ...inputProps }) => {
+  const hintId = hint ? `auth-${name}-hint` : undefined;
+
+  return (
+    <div className="grid gap-1.5">
+      <div className="flex min-h-6 items-center justify-between gap-3">
+        <label htmlFor={`auth-${name}`} className="text-sm font-semibold text-[var(--text-heading)]">
+          {label}
+        </label>
+        {action}
+      </div>
+      <div className={inputWrapperClass}>
+        {createElement(icon, { size: 17, 'aria-hidden': true, className: 'shrink-0' })}
+        <input
+          id={`auth-${name}`}
+          name={name}
+          aria-describedby={hintId}
+          className={inputClass}
+          {...inputProps}
+        />
+      </div>
+      {hint && <p id={hintId} className="text-xs text-[var(--text-muted)]">{hint}</p>}
+    </div>
+  );
+};
+
+function AuthModal({ isOpen, onClose, defaultTab = 'login' }) {
   const { login } = useAuth();
   const [tab, setTab] = useState(defaultTab);
   const [form, setForm] = useState(emptyForm);
@@ -76,6 +100,7 @@ const AuthModal = ({ isOpen, onClose, defaultTab = 'login' }) => {
 
   useEffect(() => {
     if (!isOpen) return undefined;
+
     const previousOverflow = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
     return () => { document.body.style.overflow = previousOverflow; };
@@ -100,7 +125,9 @@ const AuthModal = ({ isOpen, onClose, defaultTab = 'login' }) => {
 
     if (isLogin) {
       const identifier = form.identifier.trim();
-      if (!identifier || !form.password) throw new Error('Enter your email or phone number and password.');
+      if (!identifier || !form.password) {
+        throw new Error('Enter your email or phone number and password.');
+      }
 
       if (identifier.includes('@')) {
         if (!isEmail(identifier)) throw new Error('Enter a valid email address.');
@@ -114,7 +141,11 @@ const AuthModal = ({ isOpen, onClose, defaultTab = 'login' }) => {
       if (!isInternationalPhone(phone)) {
         throw new Error('Use an international phone number, for example +919876543210.');
       }
-      return { endpoint: '/api/auth/login', payload: { phone, password: form.password } };
+
+      return {
+        endpoint: '/api/auth/login',
+        payload: { phone, password: form.password },
+      };
     }
 
     const name = form.name.trim();
@@ -168,219 +199,208 @@ const AuthModal = ({ isOpen, onClose, defaultTab = 'login' }) => {
     }
   };
 
-  return (
-    <AnimatePresence>
-      {isOpen && (
-        <Motion.div
-          className="auth-overlay"
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          exit={{ opacity: 0 }}
-          onMouseDown={(event) => {
-            if (event.target === event.currentTarget && !loading) onClose();
-          }}
-        >
-          <Motion.section
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="auth-modal-title"
-            className="auth-dialog"
-            initial={{ opacity: 0, y: 22, scale: 0.97 }}
-            animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={{ opacity: 0, y: 14, scale: 0.98 }}
-            transition={{ type: 'spring', stiffness: 340, damping: 30 }}
-          >
-            <button
-              type="button"
-              className="auth-close"
-              onClick={onClose}
-              disabled={loading}
-              aria-label="Close authentication dialog"
-            >
-              <X size={17} />
-            </button>
+  if (!isOpen) return null;
 
-            <header className="auth-header">
-              <span className="auth-mark"><ShieldCheck size={22} /></span>
-              <div>
-                <p className="auth-eyebrow">SoulToConnect account</p>
-                <h1 id="auth-modal-title">{isLogin ? 'Welcome back' : 'Create your account'}</h1>
-                <p>{isLogin ? 'Sign in to manage bookings, payments and services.' : 'Book verified providers and track every service in one place.'}</p>
-              </div>
-            </header>
-
-            <div className="auth-tabs" role="tablist" aria-label="Authentication options">
-              <button type="button" role="tab" aria-selected={isLogin} onClick={() => changeTab('login')}>Sign in</button>
-              <button type="button" role="tab" aria-selected={!isLogin} onClick={() => changeTab('signup')}>Sign up</button>
-            </div>
-
-            <form onSubmit={handleSubmit} noValidate>
-              <AnimatePresence mode="wait">
-                <Motion.div
-                  key={tab}
-                  className="auth-fields"
-                  initial={{ opacity: 0, x: isLogin ? -8 : 8 }}
-                  animate={{ opacity: 1, x: 0 }}
-                  exit={{ opacity: 0, x: isLogin ? 8 : -8 }}
-                  transition={{ duration: 0.18 }}
-                >
-                  {isLogin ? (
-                    <Field
-                      icon={Mail}
-                      label="Email or phone number"
-                      name="identifier"
-                      value={form.identifier}
-                      onChange={updateField}
-                      placeholder="you@example.com or +919876543210"
-                      autoComplete="username"
-                      autoFocus
-                      required
-                    />
-                  ) : (
-                    <>
-                      <Field icon={UserRound} label="Full name" name="name" value={form.name} onChange={updateField} placeholder="Your full name" autoComplete="name" autoFocus required />
-                      <Field icon={Mail} label="Email address" type="email" name="email" value={form.email} onChange={updateField} placeholder="you@example.com" autoComplete="email" required />
-                      <Field icon={Phone} label="Phone number" type="tel" name="phone" value={form.phone} onChange={updateField} placeholder="+919876543210" autoComplete="tel" hint="Include the country code." required />
-                    </>
-                  )}
-
-                  <Field
-                    icon={LockKeyhole}
-                    label="Password"
-                    type={showPassword ? 'text' : 'password'}
-                    name="password"
-                    value={form.password}
-                    onChange={updateField}
-                    placeholder={isLogin ? 'Enter your password' : 'At least 8 characters'}
-                    autoComplete={isLogin ? 'current-password' : 'new-password'}
-                    minLength={isLogin ? undefined : 8}
-                    required
-                    action={(
-                      <button type="button" className="auth-password-toggle" onClick={() => setShowPassword((visible) => !visible)} aria-label={showPassword ? 'Hide password' : 'Show password'}>
-                        {showPassword ? <EyeOff size={15} /> : <Eye size={15} />}
-                        {showPassword ? 'Hide' : 'Show'}
-                      </button>
-                    )}
-                  />
-
-                  {!isLogin && (
-                    <Field
-                      icon={LockKeyhole}
-                      label="Confirm password"
-                      type={showPassword ? 'text' : 'password'}
-                      name="confirmPassword"
-                      value={form.confirmPassword}
-                      onChange={updateField}
-                      placeholder="Enter the same password"
-                      autoComplete="new-password"
-                      minLength={8}
-                      required
-                    />
-                  )}
-                </Motion.div>
-              </AnimatePresence>
-
-              <AnimatePresence initial={false}>
-                {error && (
-                  <Motion.div className="auth-error" role="alert" initial={{ opacity: 0, y: -5 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }}>
-                    <AlertCircle size={17} />
-                    <span>{error}</span>
-                  </Motion.div>
-                )}
-              </AnimatePresence>
-
-              <button type="submit" className="auth-submit" disabled={loading}>
-                {loading && <LoaderCircle size={17} className="animate-spin" />}
-                {loading ? (isLogin ? 'Signing in...' : 'Creating account...') : (isLogin ? 'Sign in securely' : 'Create account')}
-              </button>
-            </form>
-
-            <p className="auth-legal">
-              By continuing, you agree to the <Link to="/terms" onClick={onClose}>Terms of Use</Link> and acknowledge the <Link to="/privacy" onClick={onClose}>Privacy Policy</Link>.
-            </p>
-          </Motion.section>
-
-          <style>{`
-            .auth-overlay {
-              position: fixed;
-              inset: 0;
-              z-index: 10000;
-              display: grid;
-              place-items: center;
-              padding: 18px;
-              overflow-y: auto;
-              background: rgba(31, 12, 4, 0.58);
-              backdrop-filter: blur(10px);
-            }
-            .auth-dialog {
-              position: relative;
-              width: min(100%, 480px);
-              max-height: calc(100vh - 36px);
-              overflow-y: auto;
-              padding: 28px;
-              border: 1px solid var(--border-soft);
-              border-radius: 26px;
-              background: var(--bg-elevated);
-              box-shadow: 0 28px 80px rgba(54, 20, 4, 0.24);
-            }
-            .auth-close {
-              position: absolute;
-              top: 16px;
-              right: 16px;
-              display: grid;
-              width: 36px;
-              height: 36px;
-              place-items: center;
-              border: 1px solid var(--border-soft);
-              border-radius: 999px;
-              background: var(--bg-soft);
-              color: var(--text-muted);
-              cursor: pointer;
-            }
-            .auth-close:disabled { cursor: wait; opacity: .55; }
-            .auth-header { display: flex; gap: 14px; padding-right: 34px; }
-            .auth-mark {
-              display: grid;
-              flex: 0 0 auto;
-              width: 48px;
-              height: 48px;
-              place-items: center;
-              border-radius: 15px;
-              color: var(--primary);
-              background: var(--accent-bg);
-              border: 1px solid var(--accent-border);
-            }
-            .auth-eyebrow { margin: 1px 0 4px; color: var(--primary); font-size: 10px; font-weight: 850; letter-spacing: .12em; text-transform: uppercase; }
-            .auth-header h1 { margin: 0; color: var(--text-heading); font-size: 25px; font-weight: 850; line-height: 1.2; }
-            .auth-header > div > p:last-child { margin: 6px 0 0; color: var(--text-muted); font-size: 12px; line-height: 1.55; }
-            .auth-tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; margin: 22px 0 19px; padding: 5px; border-radius: 15px; background: var(--bg-soft); }
-            .auth-tabs button { padding: 9px 12px; border: 0; border-radius: 11px; background: transparent; color: var(--text-muted); font-size: 13px; font-weight: 800; cursor: pointer; }
-            .auth-tabs button[aria-selected='true'] { background: var(--bg-elevated); color: var(--text-heading); box-shadow: var(--shadow-sm); }
-            .auth-fields { display: grid; gap: 13px; }
-            .auth-field { display: grid; gap: 6px; }
-            .auth-label-row { display: flex; min-height: 18px; align-items: center; justify-content: space-between; gap: 12px; color: var(--text-heading); font-size: 11px; font-weight: 800; }
-            .auth-input-wrap { display: flex; align-items: center; gap: 10px; padding: 0 13px; border: 1px solid var(--border-soft); border-radius: 13px; background: var(--bg); color: var(--text-soft); transition: border-color .2s, box-shadow .2s; }
-            .auth-input-wrap:focus-within { border-color: var(--primary); box-shadow: 0 0 0 3px var(--accent-bg); color: var(--primary); }
-            .auth-input-wrap input { min-width: 0; width: 100%; padding: 12px 0; border: 0; outline: 0; background: transparent; color: var(--text); font: inherit; font-size: 13px; }
-            .auth-input-wrap input::placeholder { color: var(--text-soft); }
-            .auth-field small { color: var(--text-soft); font-size: 10px; }
-            .auth-password-toggle { display: inline-flex; align-items: center; gap: 5px; padding: 0; border: 0; background: transparent; color: var(--primary); font-size: 10px; font-weight: 800; cursor: pointer; }
-            .auth-error { display: flex; align-items: flex-start; gap: 8px; margin-top: 14px; padding: 10px 12px; border: 1px solid #fecaca; border-radius: 12px; background: #fef2f2; color: #b91c1c; font-size: 12px; line-height: 1.45; }
-            .auth-error svg { flex: 0 0 auto; margin-top: 1px; }
-            .auth-submit { display: flex; width: 100%; align-items: center; justify-content: center; gap: 8px; margin-top: 18px; padding: 12px 18px; border: 0; border-radius: 999px; background: var(--gradient-primary); color: #fff; font-size: 13px; font-weight: 850; cursor: pointer; box-shadow: 0 12px 28px rgba(165, 61, 0, .22); }
-            .auth-submit:disabled { cursor: wait; opacity: .68; }
-            .auth-legal { margin: 16px 12px 0; color: var(--text-soft); font-size: 10px; line-height: 1.6; text-align: center; }
-            .auth-legal a { color: var(--primary); font-weight: 750; text-underline-offset: 2px; }
-            @media (max-width: 520px) {
-              .auth-overlay { align-items: end; padding: 0; }
-              .auth-dialog { width: 100%; max-height: 94vh; padding: 23px 18px 22px; border-radius: 24px 24px 0 0; }
-              .auth-header h1 { font-size: 22px; }
-            }
-          `}</style>
-        </Motion.div>
-      )}
-    </AnimatePresence>
+  const passwordAction = (
+    <button
+      type="button"
+      onClick={() => setShowPassword((visible) => !visible)}
+      className="inline-flex items-center gap-1.5 rounded-md px-1 py-0.5 text-xs font-semibold text-[var(--primary)] transition-colors hover:text-[var(--primary-dark)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-border)] motion-reduce:transition-none"
+      aria-label={showPassword ? 'Hide password' : 'Show password'}
+    >
+      {showPassword ? <EyeOff size={15} aria-hidden="true" /> : <Eye size={15} aria-hidden="true" />}
+      {showPassword ? 'Hide' : 'Show'}
+    </button>
   );
-};
+
+  return (
+    <div
+      className="fixed inset-0 z-[10000] grid items-end overflow-y-auto bg-[var(--overlay)] p-0 sm:place-items-center sm:p-5"
+      onMouseDown={(event) => {
+        if (event.target === event.currentTarget && !loading) onClose();
+      }}
+    >
+      <section
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="auth-modal-title"
+        aria-describedby="auth-modal-description"
+        className="relative max-h-[calc(100dvh-0.5rem)] w-full overflow-y-auto rounded-t-2xl border border-[var(--border-soft)] bg-[var(--bg-elevated)] p-5 shadow-[var(--shadow-md)] sm:max-h-[calc(100dvh-2.5rem)] sm:max-w-md sm:rounded-2xl sm:p-7"
+      >
+        <button
+          type="button"
+          onClick={onClose}
+          disabled={loading}
+          aria-label="Close authentication dialog"
+          className="absolute right-4 top-4 grid size-9 place-items-center rounded-full border border-[var(--border-soft)] bg-[var(--bg-soft)] text-[var(--text-muted)] transition-colors hover:text-[var(--text-heading)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-border)] disabled:cursor-wait disabled:opacity-50 motion-reduce:transition-none"
+        >
+          <X size={17} aria-hidden="true" />
+        </button>
+
+        <header className="flex gap-3 pr-10">
+          <span className="grid size-11 shrink-0 place-items-center rounded-xl border border-[var(--accent-border)] bg-[var(--accent-bg)] text-[var(--primary)]">
+            <ShieldCheck size={21} aria-hidden="true" />
+          </span>
+          <div>
+            <p className="text-xs font-bold uppercase tracking-[0.1em] text-[var(--primary)]">SoulToConnect account</p>
+            <h1 id="auth-modal-title" className="mt-1 text-2xl font-bold leading-tight text-[var(--text-heading)]">
+              {isLogin ? 'Welcome back' : 'Create your account'}
+            </h1>
+            <p id="auth-modal-description" className="mt-2 text-sm leading-6 text-[var(--text-muted)]">
+              {isLogin
+                ? 'Sign in to manage your bookings and payments.'
+                : 'Create an account to book and manage verified services.'}
+            </p>
+          </div>
+        </header>
+
+        <div className="mt-6 grid grid-cols-2 gap-1 rounded-xl bg-[var(--bg-soft)] p-1" role="tablist" aria-label="Authentication options">
+          {[
+            { value: 'login', label: 'Sign in' },
+            { value: 'signup', label: 'Sign up' },
+          ].map((option) => {
+            const selected = tab === option.value;
+            return (
+              <button
+                key={option.value}
+                type="button"
+                role="tab"
+                aria-selected={selected}
+                onClick={() => changeTab(option.value)}
+                disabled={loading}
+                className={`min-h-10 rounded-lg px-3 text-sm font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-border)] disabled:cursor-wait motion-reduce:transition-none ${
+                  selected
+                    ? 'border border-[var(--border-soft)] bg-[var(--bg-elevated)] text-[var(--text-heading)]'
+                    : 'border border-transparent text-[var(--text-muted)] hover:text-[var(--text-heading)]'
+                }`}
+              >
+                {option.label}
+              </button>
+            );
+          })}
+        </div>
+
+        <form onSubmit={handleSubmit} noValidate className="mt-5">
+          <div className="grid gap-4">
+            {isLogin ? (
+              <Field
+                icon={Mail}
+                label="Email or phone number"
+                name="identifier"
+                value={form.identifier}
+                onChange={updateField}
+                placeholder="you@example.com or +919876543210"
+                autoComplete="username"
+                autoFocus
+                disabled={loading}
+                required
+              />
+            ) : (
+              <>
+                <Field
+                  icon={UserRound}
+                  label="Full name"
+                  name="name"
+                  value={form.name}
+                  onChange={updateField}
+                  placeholder="Your full name"
+                  autoComplete="name"
+                  autoFocus
+                  disabled={loading}
+                  required
+                />
+                <Field
+                  icon={Mail}
+                  label="Email address"
+                  type="email"
+                  name="email"
+                  value={form.email}
+                  onChange={updateField}
+                  placeholder="you@example.com"
+                  autoComplete="email"
+                  disabled={loading}
+                  required
+                />
+                <Field
+                  icon={Phone}
+                  label="Phone number"
+                  type="tel"
+                  name="phone"
+                  value={form.phone}
+                  onChange={updateField}
+                  placeholder="+919876543210"
+                  autoComplete="tel"
+                  hint="Include the country code."
+                  disabled={loading}
+                  required
+                />
+              </>
+            )}
+
+            <Field
+              icon={LockKeyhole}
+              label="Password"
+              type={showPassword ? 'text' : 'password'}
+              name="password"
+              value={form.password}
+              onChange={updateField}
+              placeholder={isLogin ? 'Enter your password' : 'At least 8 characters'}
+              autoComplete={isLogin ? 'current-password' : 'new-password'}
+              minLength={isLogin ? undefined : 8}
+              action={passwordAction}
+              disabled={loading}
+              required
+            />
+
+            {!isLogin && (
+              <Field
+                icon={LockKeyhole}
+                label="Confirm password"
+                type={showPassword ? 'text' : 'password'}
+                name="confirmPassword"
+                value={form.confirmPassword}
+                onChange={updateField}
+                placeholder="Enter the same password"
+                autoComplete="new-password"
+                minLength={8}
+                disabled={loading}
+                required
+              />
+            )}
+          </div>
+
+          {error && (
+            <div className="mt-4 flex items-start gap-2 rounded-xl border border-[var(--danger-border)] bg-[var(--danger-bg)] p-3 text-sm leading-5 text-[var(--danger)]" role="alert">
+              <AlertCircle size={17} className="mt-0.5 shrink-0" aria-hidden="true" />
+              <span>{error}</span>
+            </div>
+          )}
+
+          <button
+            type="submit"
+            disabled={loading}
+            className="mt-5 inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-[var(--primary)] px-5 text-sm font-bold text-white transition-colors duration-150 hover:bg-[var(--primary-dark)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)] focus-visible:ring-offset-2 disabled:cursor-wait disabled:opacity-60 motion-reduce:transition-none"
+          >
+            {loading && <LoaderCircle size={17} className="animate-spin motion-reduce:animate-none" aria-hidden="true" />}
+            {loading
+              ? (isLogin ? 'Signing in...' : 'Creating account...')
+              : (isLogin ? 'Sign in' : 'Create account')}
+          </button>
+        </form>
+
+        <p className="mt-5 text-center text-xs leading-5 text-[var(--text-muted)]">
+          By continuing, you agree to the{' '}
+          <Link to="/terms" onClick={onClose} className="font-semibold text-[var(--primary)] underline-offset-2 hover:underline">
+            Terms of Use
+          </Link>{' '}
+          and acknowledge the{' '}
+          <Link to="/privacy" onClick={onClose} className="font-semibold text-[var(--primary)] underline-offset-2 hover:underline">
+            Privacy Policy
+          </Link>.
+        </p>
+      </section>
+    </div>
+  );
+}
 
 export default AuthModal;

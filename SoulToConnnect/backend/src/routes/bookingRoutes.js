@@ -5,15 +5,6 @@ const multer = require('multer');
 const { proofStorage } = require('../config/cloudConfig');
 const proofUpload = multer({ storage: proofStorage, limits: { fileSize: 25 * 1024 * 1024, files: 5 } });
 
-const {
-  createBooking,
-  getUserBookings,
-  getBookingById,
-  cancelBooking,
-  getPanditBookings,
-} = require('../controllers/Bookingcontroller');
-
-// const { protect, panditOrAdmin } = require('../middleware/authMiddleware');
 const authMiddleware = require('../middleware/authMiddleware');
 const {
   createSlotHoldController,
@@ -48,11 +39,5 @@ router.patch('/service/:id/complete', completeServiceBookingController);
 router.patch('/service/:id/cancel', cancelServiceBookingController);
 router.patch('/service/:id/reschedule', rescheduleServiceBookingController);
 router.get('/service/:id',        getServiceBookingController);
-
-router.post('/',              createBooking);     // user books a puja
-router.get( '/my',            getUserBookings);   // user's own bookings
-router.get( '/pandit',         getPanditBookings); // pandit dashboard
-router.get( '/:id',           getBookingById);
-router.patch('/:id/cancel',   cancelBooking);
 
 module.exports = router;

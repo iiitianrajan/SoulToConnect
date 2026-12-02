@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import { motion as Motion, AnimatePresence, useScroll, useTransform, useSpring } from 'framer-motion';
 import {
   ChevronDown, Menu, X, User as UserIcon, LogOut,
-  MessageCircle, Phone, Sparkles, Star, Heart, ShieldCheck,
+  Sparkles, Star, Heart, ShieldCheck,
   BookOpenCheck, CalendarClock, CheckCircle2, Bell, Newspaper
 } from 'lucide-react';
 import { useAuth } from '../../contexts/AuthContext';
@@ -271,46 +271,7 @@ const Navbar = ({ onProfileClick, onAddExpertClick }) => {
               </AnimatePresence>
             </div>
 
-            {/* Calculators — CSS-only hover */}
-            <div className="relative group" onMouseEnter={() => toggle('calculator')} onMouseLeave={close}>
-              <NavLink>
-                Calculators
-                <ChevronDown size={13} className={`text-[var(--primary)] transition-transform duration-300
-                  ${openDropdown === 'calculator' ? 'rotate-180' : ''}`} />
-              </NavLink>
-              <div className={`${DD}
-                opacity-0 invisible pointer-events-none scale-[0.97] translate-y-2
-                group-hover:opacity-100 group-hover:visible group-hover:pointer-events-auto
-                group-hover:scale-100 group-hover:translate-y-0 transition-all duration-200`}>
-                <Pip />
-                <DropRow to="/love-calculator" icon={<span>💖</span>} label="Love Calculator" sub="Find your match %" onClick={requireAuth} />
-                <DropRow to="/moon-sign" icon={<span>🌙</span>} label="Moon Sign" sub="Discover your lunar sign" onClick={requireAuth} />
-              </div>
-            </div>
-
-
-
-            {/* Contact */}
-            <div className="relative" onMouseEnter={() => toggle('contact')} onMouseLeave={close}>
-              <NavLink>
-                Contact
-                <ChevronDown size={13} className={`text-[var(--primary)] transition-transform duration-300
-                  ${openDropdown === 'contact' ? 'rotate-180' : ''}`} />
-              </NavLink>
-              <AnimatePresence>
-                {openDropdown === 'contact' && (
-                  <>
-                    <div className="absolute top-full left-0 h-3 w-full" />
-                    <Motion.div {...ddAnim} className={DD}>
-                      <Pip />
-                      <DropRow to="/chat" icon={<MessageCircle size={14} />} label="Chat with Expert" onClick={requireAuth} />
-                      <DropRow to="/call" icon={<Phone size={14} />} label="Talk to Expert" onClick={requireAuth} />
-                      <DropRow to="/contact" icon={<Heart size={14} />} label="Contact Us" />
-                    </Motion.div>
-                  </>
-                )}
-              </AnimatePresence>
-            </div>
+            <Link to="/contact"><NavLink>Contact</NavLink></Link>
 
             <Link to="/blog"><NavLink>Blog</NavLink></Link>
 
@@ -355,7 +316,7 @@ const Navbar = ({ onProfileClick, onAddExpertClick }) => {
                           </>
                         )}
 
-                        {['pandit', 'astrologer', 'provider'].includes(currentUser.role) && currentUser.providerVerificationStatus === 'approved' && (
+                        {currentUser.role === 'pandit' && currentUser.providerVerificationStatus === 'approved' && (
                           <>
                             <DropRow to="/provider/workspace" icon={<CalendarClock size={14} />} label="Services & Availability" onClick={close} />
                             <DropRow to="/provider/deliveries" icon={<CheckCircle2 size={14} />} label="Service Delivery" onClick={close} />
@@ -455,12 +416,11 @@ const Navbar = ({ onProfileClick, onAddExpertClick }) => {
               {/* Nav items */}
               <div className="flex-1 overflow-y-auto p-4 flex flex-col gap-2">
                 {[
-                  { to: '/chat', icon: <MessageCircle size={16} />, label: 'Chat with Expert' },
-                  { to: '/call', icon: <Phone size={16} />, label: 'Talk to Expert' },
                   { to: '/kundli', icon: <Star size={16} />, label: 'Free Kundli' },
                   { to: '/services', icon: <BookOpenCheck size={16} />, label: 'Services' },
                   { to: '/horoscopepage', icon: <span>🔮</span>, label: 'Daily Horoscope' },
                   { to: '/blog', icon: <BookOpenCheck size={16} />, label: 'Blog' },
+                  { to: '/contact', icon: <span>✉️</span>, label: 'Contact Us' },
                 ].map(({ to, icon, label }) => (
                   <Link
                     key={to}
@@ -493,7 +453,7 @@ const Navbar = ({ onProfileClick, onAddExpertClick }) => {
                     <MobileWorkspaceLink to="/profile/notifications" icon={<Bell size={16} />} label="Notifications" close={() => setMobileMenuOpen(false)} />
                   </>
                 )}
-                {['pandit', 'astrologer', 'provider'].includes(currentUser?.role) && currentUser?.providerVerificationStatus === 'approved' && (
+                {currentUser?.role === 'pandit' && currentUser?.providerVerificationStatus === 'approved' && (
                   <>
                     <MobileWorkspaceLink to="/provider/workspace" icon={<CalendarClock size={16} />} label="Services & Availability" close={() => setMobileMenuOpen(false)} />
                     <MobileWorkspaceLink to="/provider/deliveries" icon={<CheckCircle2 size={16} />} label="Service Delivery" close={() => setMobileMenuOpen(false)} />

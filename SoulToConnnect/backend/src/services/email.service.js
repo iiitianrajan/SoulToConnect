@@ -147,10 +147,10 @@ Welcome to SoulToConnect!
 
 We're delighted to welcome you to our community.
 
-SoulToConnect brings together people seeking spiritual guidance and religious services with pandits and astrologers, helping you explore services and arrange consultations from wherever you are.
+SoulToConnect brings together people seeking spiritual guidance and religious services with verified pandits, helping you explore services and arrange consultations from wherever you are.
 
 Here's what you can explore:
-- Discover pandits and astrologers.
+- Discover verified pandits.
 - Explore astrology consultations.
 - Find pooja and religious services.
 - Arrange appointments at a convenient time.
@@ -183,7 +183,7 @@ This is a welcome email sent following registration. If you didn't create this a
 
   <!-- Hidden preview text shown in many email inboxes -->
   <div style="display:none;font-size:1px;color:#f5f2ed;line-height:1px;max-height:0;max-width:0;opacity:0;overflow:hidden;mso-hide:all;">
-    Your journey with SoulToConnect starts here. Discover spiritual services and connect with pandits and astrologers.
+    Your journey with SoulToConnect starts here. Discover spiritual services and connect with verified pandits.
   </div>
 
   <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0"
@@ -246,7 +246,7 @@ This is a welcome email sent following registration. If you didn't create this a
 
               <p style="margin:0 0 26px;font-size:15px;line-height:26px;color:#57534e;">
                 Finding the right spiritual service shouldn't feel complicated.
-                SoulToConnect brings pandits and astrologers closer to people
+                SoulToConnect brings verified pandits closer to people
                 seeking spiritual guidance, religious rituals and online
                 consultations, wherever they may be.
               </p>
@@ -286,7 +286,7 @@ This is a welcome email sent following registration. If you didn't create this a
                             Discover trusted professionals
                           </p>
                           <p style="margin:0;font-size:13px;line-height:21px;color:#78716c;">
-                            Explore pandit and astrologer profiles and their services.
+                            Explore verified pandit profiles and their services.
                           </p>
                         </td>
                       </tr>

@@ -57,7 +57,7 @@ const sections = [
     title: 'Platform role and provider verification',
     icon: BadgeCheck,
     paragraphs: [
-      'SoulToConnect provides technology for discovering services, reviewing provider profiles, selecting available slots, paying, communicating and tracking delivery. Pandits, astrologers and other providers create offerings and perform the booked services.',
+      'SoulToConnect provides technology for discovering services, reviewing provider profiles, selecting available slots, paying, communicating and tracking delivery. Verified pandits create offerings and perform the booked services.',
       'A “verified” label means the provider completed the platform review process and was approved based on the information available at that time. It is not a guarantee of a particular outcome, belief, compatibility, service quality or future conduct.',
     ],
     bullets: [

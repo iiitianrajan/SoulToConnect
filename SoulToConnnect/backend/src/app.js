@@ -57,10 +57,8 @@ const providerRoutes = require("./routes/provider.route.js");
 
 const walletRoutes = require("./routes/walletRoutes.js");
 const contactRoutes = require("./routes/contactRoutes.js");
-const astrologyRoutes = require("./routes/astrologyRoutes.js");
 const aiRoutes = require("./routes/ai.js");
 const reviewRoutes = require("./routes/reviewRoutes.js");
-const pujaRoutes = require("./routes/pujaRoutes.js");
 const paymentRoutes = require("./routes/paymentRoutes.js");
 // const bookingRoutes = require("./routes");
 const bookingRoutes = require("./routes/bookingRoutes.js");
@@ -77,10 +75,8 @@ app.use("/api/providers", providerRoutes);
 
 app.use("/api/wallet", walletRoutes);
 app.use("/api/ai", aiRoutes);
-app.use("/api/astrologer", astrologyRoutes);
 app.use("/api/contact", contactRoutes);
 app.use("/api/review", reviewRoutes);
-app.use("/api/puja", pujaRoutes);
 app.use("/api/payment", paymentRoutes);
 app.use("/api/bookings", bookingRoutes);
 app.use("/api/notifications", notificationRoutes);

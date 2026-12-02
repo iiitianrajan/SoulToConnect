@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { toast } from 'react-toastify';
-import { CalendarClock, Clock3, Globe2, Power, RefreshCw, Save, Trash2, Video } from 'lucide-react';
+import { CalendarClock, Clock3, Globe2, MessageCircle, Power, RefreshCw, Save, Trash2, Video } from 'lucide-react';
 
 const API_URL = import.meta.env.VITE_API_URL;
 const detectedTimezone = Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC';
@@ -21,28 +21,38 @@ const ProviderWorkspace = () => {
   const [loading, setLoading] = useState(true);
   const [savingOffering, setSavingOffering] = useState(false);
   const [savingSlot, setSavingSlot] = useState(false);
+  const [savingContact, setSavingContact] = useState(false);
   const [offerForm, setOfferForm] = useState({ serviceId: '', price: '', currency: defaultCurrency, durationMinutes: '60', deliveryModes: ['online'] });
   const [slotForm, setSlotForm] = useState({ startAt: '', endAt: '', timezone: detectedTimezone, deliveryModes: ['online'] });
+  const [contactForm, setContactForm] = useState({ whatsappNumber: '', whatsappEnabled: false });
 
   const loadWorkspace = useCallback(async () => {
     setLoading(true);
     try {
-      const [catalogResponse, offeringsResponse, availabilityResponse] = await Promise.all([
+      const [catalogResponse, offeringsResponse, availabilityResponse, providerResponse] = await Promise.all([
         fetch(`${API_URL}/api/services`),
         fetch(`${API_URL}/api/providers/me/services`, { headers: authHeaders() }),
         fetch(`${API_URL}/api/providers/me/availability`, { headers: authHeaders() }),
+        fetch(`${API_URL}/api/providers/me`, { headers: authHeaders() }),
       ]);
-      const [catalogData, offeringsData, availabilityData] = await Promise.all([
-        catalogResponse.json(), offeringsResponse.json(), availabilityResponse.json(),
+      const [catalogData, offeringsData, availabilityData, providerData] = await Promise.all([
+        catalogResponse.json(), offeringsResponse.json(), availabilityResponse.json(), providerResponse.json(),
       ]);
 
       if (!catalogResponse.ok) throw new Error(catalogData.message || 'Unable to load catalog');
       if (!offeringsResponse.ok) throw new Error(offeringsData.message || 'Unable to load offerings');
       if (!availabilityResponse.ok) throw new Error(availabilityData.message || 'Unable to load availability');
+      if (!providerResponse.ok) throw new Error(providerData.message || 'Unable to load provider profile');
 
       setServices(catalogData.services || []);
       setOfferings(offeringsData.offerings || []);
       setAvailability(availabilityData.availability || []);
+      setContactForm({
+        whatsappNumber: providerData.provider?.publicContact?.whatsappNumber
+          || providerData.provider?.userId?.phone
+          || '',
+        whatsappEnabled: Boolean(providerData.provider?.publicContact?.whatsappEnabled),
+      });
     } catch (error) {
       toast.error(error.message);
     } finally {
@@ -158,6 +168,38 @@ const ProviderWorkspace = () => {
     }
   };
 
+  const savePublicContact = async (event) => {
+    event.preventDefault();
+    const whatsappNumber = contactForm.whatsappNumber.trim();
+    if (contactForm.whatsappEnabled && !/^\+[1-9]\d{7,14}$/.test(whatsappNumber)) {
+      toast.error('Enter the WhatsApp number with country code, for example +919876543210.');
+      return;
+    }
+
+    setSavingContact(true);
+    try {
+      const response = await fetch(`${API_URL}/api/providers/me/contact`, {
+        method: 'PATCH',
+        headers: authHeaders(true),
+        body: JSON.stringify({
+          whatsappEnabled: contactForm.whatsappEnabled,
+          whatsappNumber,
+        }),
+      });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.message || 'Unable to update WhatsApp contact');
+      setContactForm({
+        whatsappNumber: data.publicContact?.whatsappNumber || whatsappNumber,
+        whatsappEnabled: Boolean(data.publicContact?.whatsappEnabled),
+      });
+      toast.success(data.message || 'WhatsApp contact updated.');
+    } catch (error) {
+      toast.error(error.message);
+    } finally {
+      setSavingContact(false);
+    }
+  };
+
   return (
     <div style={{ minHeight: '100vh', background: 'var(--bg)', padding: '42px 18px 80px' }}>
       <div style={{ maxWidth: 1160, margin: '0 auto' }}>
@@ -169,6 +211,38 @@ const ProviderWorkspace = () => {
           </div>
           <button onClick={loadWorkspace} style={secondaryButton}><RefreshCw size={15} className={loading ? 'animate-spin' : ''} /> Refresh</button>
         </header>
+
+        <form onSubmit={savePublicContact} className="card" style={{ padding: 22, marginBottom: 20 }}>
+          <h2 style={sectionTitle}><MessageCircle size={18} /> Public WhatsApp contact</h2>
+          <p style={{ color: 'var(--text-muted)', fontSize: 13, lineHeight: 1.65, marginTop: 8 }}>
+            Optional. When enabled, this number appears on your public service cards so customers can open a WhatsApp chat and use WhatsApp calling. It does not bypass SoulToConnect booking or payment.
+          </p>
+          <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0,1fr) auto', gap: 12, alignItems: 'end', marginTop: 16 }} className="provider-contact-fields">
+            <label style={labelStyle}>WhatsApp number with country code
+              <input
+                type="tel"
+                inputMode="tel"
+                autoComplete="tel"
+                placeholder="+919876543210"
+                value={contactForm.whatsappNumber}
+                onChange={(event) => setContactForm((current) => ({ ...current, whatsappNumber: event.target.value }))}
+                style={inputStyle}
+              />
+            </label>
+            <button disabled={savingContact} className="btn-primary" style={{ ...primaryButton, minHeight: 43, paddingInline: 18 }}>
+              <Save size={15} /> {savingContact ? 'Saving...' : 'Save contact'}
+            </button>
+          </div>
+          <label style={{ display: 'flex', alignItems: 'flex-start', gap: 9, color: 'var(--text-muted)', fontSize: 13, lineHeight: 1.5, marginTop: 13, cursor: 'pointer' }}>
+            <input
+              type="checkbox"
+              checked={contactForm.whatsappEnabled}
+              onChange={(event) => setContactForm((current) => ({ ...current, whatsappEnabled: event.target.checked }))}
+              style={{ marginTop: 3, accentColor: 'var(--primary)' }}
+            />
+            I agree to make this WhatsApp number visible to visitors on my service offerings.
+          </label>
+        </form>
 
         <div className="provider-workspace-grid" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 20, alignItems: 'start' }}>
           <section style={{ display: 'grid', gap: 16 }}>
@@ -252,7 +326,7 @@ const ProviderWorkspace = () => {
           </section>
         </div>
       </div>
-      <style>{`@media(max-width:820px){.provider-workspace-grid{grid-template-columns:1fr!important}}@media(max-width:560px){.offering-fields{grid-template-columns:1fr!important}}`}</style>
+      <style>{`@media(max-width:820px){.provider-workspace-grid{grid-template-columns:1fr!important}}@media(max-width:560px){.offering-fields,.provider-contact-fields{grid-template-columns:1fr!important}}`}</style>
     </div>
   );
 };

@@ -6,7 +6,6 @@ const CACHEABLE_PUBLIC_ROUTES = [
   /^\/api\/providers\/?$/,
   /^\/api\/providers\/[a-f\d]{24}(?:\/availability)?\/?$/i,
   /^\/api\/puja(?:\/[a-f\d]{24})?\/?$/i,
-  /^\/api\/astrologer(?:\/[a-f\d]{24})?\/?$/i,
   /^\/api\/blog(?:\/[a-z0-9-]+)?\/?$/i,
 ];
 

@@ -18,13 +18,11 @@ import {
   X,
 } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext';
-const PROVIDER_ROLES = new Set(['provider', 'pandit', 'astrologer']);
+const PROVIDER_ROLES = new Set(['pandit']);
 
 const roleLabels = {
   user: 'Customer',
-  provider: 'Service Provider',
   pandit: 'Pandit',
-  astrologer: 'Astrologer',
   admin: 'Administrator',
 };
 
@@ -133,12 +131,6 @@ const ProfileModal = ({ isOpen, onClose }) => {
 
   const actions = useMemo(() => {
     const items = [
-      {
-        icon: Calendar,
-        title: 'My Puja Bookings',
-        description: 'View your puja requests and their current status.',
-        path: '/profile/bookings',
-      },
       {
         icon: BookOpenCheck,
         title: 'My Service Bookings',

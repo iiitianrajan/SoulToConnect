@@ -1,7 +1,6 @@
 const mongoose = require("mongoose");
 const PaymentOrder = require("../models/PaymentOrder");
 const ServiceBooking = require("../models/ServiceBooking");
-const Booking = require("../models/Booking");
 const ProviderEarning = require("../models/ProviderEarning");
 const Payout = require("../models/Payout");
 const Refund = require("../models/Refund");
@@ -45,27 +44,22 @@ const getMyPaymentsController = async (req, res) => {
       ]),
     ]);
     const paymentOrderIds = orders.map((order) => order._id);
-    const legacyBookingIds = orders.map((order) => order.bookingId).filter(Boolean);
-    const [serviceBookings, legacyBookings, refundRecords] = await Promise.all([
+    const [serviceBookings, refundRecords] = await Promise.all([
       ServiceBooking.find({ paymentOrderId: { $in: paymentOrderIds } })
         .select("paymentOrderId status slot deliveryMode payment settlement serviceId providerId")
         .populate("serviceId", "name image category")
         .populate("providerId", "fullName profileImage")
         .lean(),
-      Booking.find({ _id: { $in: legacyBookingIds } }).select("puja status slot").populate("puja", "name image").lean(),
       Refund.find({ userId: req.user._id, paymentOrderId: { $in: paymentOrderIds } }).lean(),
     ]);
     const serviceByPayment = new Map(serviceBookings.map((booking) => [String(booking.paymentOrderId), booking]));
-    const legacyById = new Map(legacyBookings.map((booking) => [String(booking._id), booking]));
     const refundByPayment = new Map(refundRecords.map((refund) => [String(refund.paymentOrderId), refund]));
 
     const payments = orders.map((order) => ({
       ...order,
       serviceBooking: serviceByPayment.get(String(order._id)) || null,
-      pujaBooking: order.bookingId ? legacyById.get(String(order.bookingId)) || null : null,
     }));
     const paymentTitle = (payment) => payment.serviceBooking?.serviceId?.name
-      || payment.pujaBooking?.puja?.name
       || (payment.contextType === "wallet_topup"
         ? "Historic wallet top-up"
         : "SoulToConnect payment");
@@ -160,15 +154,10 @@ const getPaymentInvoiceController = async (req, res) => {
     const payment = await PaymentOrder.findOne({ _id: req.params.id, userId: req.user._id }).lean();
     if (!payment) return res.status(404).json({ success: false, message: "Payment not found" });
 
-    const [serviceBooking, pujaBooking] = await Promise.all([
-      ServiceBooking.findOne({ paymentOrderId: payment._id })
-        .populate("serviceId", "name category")
-        .populate("providerId", "fullName")
-        .lean(),
-      payment.bookingId
-        ? Booking.findById(payment.bookingId).populate("puja", "name").lean()
-        : null,
-    ]);
+    const serviceBooking = await ServiceBooking.findOne({ paymentOrderId: payment._id })
+      .populate("serviceId", "name category")
+      .populate("providerId", "fullName")
+      .lean();
     return res.json({
       success: true,
       invoice: {
@@ -187,7 +176,6 @@ const getPaymentInvoiceController = async (req, res) => {
           refund: payment.refund,
         },
         serviceBooking,
-        pujaBooking,
       },
     });
   } catch (error) {
